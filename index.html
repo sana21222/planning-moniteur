@@ -331,8 +331,8 @@ async function exportPDF(){
   const det=[];byDay.forEach((arr,i)=>arr.forEach(s=>det.push([JOURS[i].slice(0,3)+' '+fr(addD(week,i)).slice(0,5),s.debut,s.fin,dur(mins(s.fin)-mins(s.debut)),nomOf(s),s.option||''])));
   doc.setTextColor(20);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text('Détail des créneaux',14,doc.lastAutoTable.finalY+12);
   doc.autoTable({startY:doc.lastAutoTable.finalY+16,head:[['Date','Début','Fin','Durée','Élève','Option']],body:det.length?det:[['','','','','Aucun créneau','']],theme:'striped',headStyles:{fillColor:[11,78,162]},styles:{fontSize:9.5,cellPadding:2.5}});
-  let y=doc.lastAutoTable.finalY+16;if(y>260){doc.addPage();y=30}
-  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Visa du responsable :',14,y);
+
+  
   doc.setFontSize(8);doc.setTextColor(120);doc.text('Édité le '+fr(new Date()),14,290);
   await share(doc.output('blob'),'Releve-heures-'+ymd(week)+'.pdf','Relevé d\'heures');
 }

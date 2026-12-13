@@ -292,7 +292,7 @@ function renderEleves(ws=weekSlots()){
 const JLONG=d=>JOURS[(d.getDay()+6)%7].toLowerCase()+' '+d.getDate()+' '+['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][d.getMonth()];
 function smsText(s){const e=st.eleves[s.eleveId],d=parse(s.date),h=s.debut.replace(':','h');
   const quoi=s.option==='Examen'?'ton examen':s.option==='Passerelle'?'ta leçon passerelle':'ta leçon';
-  return`Bonjour ${e.prenom}, je te rappelle ${quoi} le ${JLONG(d)} à ${h}. En cas d'empêchement, n'oublie pas de me prévenir 48h en avance. Merci`}
+  return`Bonjour ${e.prenom}, je te rappelle ${quoi} le ${JLONG(d)} à ${h}. En cas d'empêchement, n'oublie pas de me prévenir 48h en avance. Merci\nMustapha`}
 function upcoming(){const t0=new Date(),today=ymd(t0),lim=ymd(addD(t0,3)),nm=t0.getHours()*60+t0.getMinutes();
   return Object.entries(st.slots).map(([id,x])=>({id,...x})).filter(x=>x.eleveId&&st.eleves[x.eleveId]&&x.date<=lim&&(x.date>today||(x.date===today&&mins(x.debut)>nm))).sort((a,b)=>(a.date+a.debut).localeCompare(b.date+b.debut))}
 function renderRem(){

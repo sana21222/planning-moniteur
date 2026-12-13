@@ -106,7 +106,21 @@ input:focus,select:focus{outline:2px solid var(--blue);outline-offset:0;border-c
 
 /* barre du bas */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav .in{display:grid;grid-template-columns:repeat(3,1fr);max-width:520px}
+nav .in{display:grid;grid-template-columns:repeat(4,1fr);max-width:560px}
+nav button{position:relative}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:18px;padding:0 5px;font-style:normal}
+.rgrp{font-size:14px;font-weight:700;color:var(--mute);margin:18px 4px 8px}
+.rgrp:first-of-type{margin-top:4px}
+.rem{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.rem:first-child{border-top:0}
+.rem .t{flex:1}
+.rem .t b{display:block}
+.rem .t span{font-size:13px;color:var(--mute)}
+.rem .sms{border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;min-height:42px;padding:0 14px;white-space:nowrap}
+.rem .sms.no{background:var(--soft);color:var(--ink)}
+.rem.sent{opacity:.55}
+.rem .ok{font-size:13px;font-weight:700;color:#12a37a;white-space:nowrap}
+.undo{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;padding:4px}
 nav button{border:0;background:none;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:58px}
 nav svg{width:24px;height:24px}
 nav [aria-current=true]{color:var(--blue)}
@@ -169,6 +183,12 @@ nav [aria-current=true]{color:var(--blue)}
     <p class="legend">Chaque élève reçoit sa couleur automatiquement.</p>
   </section>
 
+  <section id="vRem" class="sec" hidden>
+    <h2>Rappels</h2>
+    <p class="legend" style="margin:0 4px 14px">Les leçons des 3 prochains jours. Touchez « SMS » : le message s'ouvre déjà écrit, il reste à appuyer sur Envoyer.</p>
+    <div id="rems"></div>
+  </section>
+
   <section id="vSet" class="sec" hidden>
     <h2>Réglages</h2>
     <form class="block" id="pf">
@@ -191,6 +211,7 @@ nav [aria-current=true]{color:var(--blue)}
 <nav><div class="in">
   <button data-v="Plan" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Planning</button>
   <button data-v="El"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.4 3 5.2"/></svg>Élèves</button>
+  <button data-v="Rem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5" stroke-linecap="round"/></svg>Rappels<em class="badge" id="remN" hidden></em></button>
   <button data-v="Set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="17" r="2.3"/></svg>Réglages</button>
 </div></nav>
 
@@ -215,7 +236,7 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addD(x,-((x.getDay()+6)%7))};
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
-const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r):''):r+' min'};
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return h||!r?h+' h'+(r?' '+pad(r):''):r+' min'};
 const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -260,6 +281,7 @@ function render(){
       return`<button class="blk" data-s="${esc(s.id)}" style="top:${(a-H0*60)/60*PX+1}px;height:${h}px;background:${esc(colOf(s))}">${s.option?`<em class="tag">${esc(s.option)}</em>`:''}<b>${esc(nomOf(s))}</b><span>${esc(s.debut)} – ${esc(s.fin)}</span></button>`}).join('')+(isToday?`<div class="nowline" style="top:${(nm-H0*60)/60*PX}px"></div>`:'')+'</div>'});
   $('gbody').innerHTML=g;
   renderEleves(ws);
+  renderRem();
 }
 function renderEleves(ws=weekSlots()){
   const q=$('q').value.trim().toLowerCase();
@@ -267,7 +289,24 @@ function renderEleves(ws=weekSlots()){
   $('els').innerHTML=arr.length?arr.map(([id,e])=>{const m=minsOf(ws.filter(s=>s.eleveId===id));return`<button class="rowi" data-e="${esc(id)}"><span class="av" style="background:${esc(e.couleur)}">${esc(initials(e))}</span><span class="t"><b>${esc(e.prenom)} ${esc(e.nom)}</b><span>${m?dur(m)+' cette semaine':(e.tel?esc(e.tel):'Pas de leçon cette semaine')}</span></span><span class="chev">›</span></button>`}).join('')
     :`<div class="empty"><b>${all.length?'Aucun résultat':'Aucun élève pour l\'instant'}</b>${all.length?'Essayez un autre nom.':'Touchez le bouton + pour ajouter un élève. Sa couleur est choisie automatiquement.'}</div>`;
 }
-function setView(v){view=v;['Plan','El','Set'].forEach(k=>$('v'+k).hidden=k!==v);document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));$('fab').hidden=v==='Set';if(v==='Set'){$('pN').value=st.profil.nom||'';$('pE').value=st.profil.ecole||''}window.scrollTo(0,0)}
+const JLONG=d=>JOURS[(d.getDay()+6)%7].toLowerCase()+' '+d.getDate()+' '+['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][d.getMonth()];
+function smsText(s){const e=st.eleves[s.eleveId],d=parse(s.date),h=s.debut.replace(':','h');
+  const quoi=s.option==='Examen'?'votre examen de conduite':s.option==='Passerelle'?'votre leçon passerelle':'votre leçon de conduite';
+  return`Bonjour ${e.prenom}, je vous rappelle ${quoi} le ${JLONG(d)} à ${h}. Merci de me prévenir en cas d'empêchement.${st.profil.nom?' '+st.profil.nom:''}`}
+function upcoming(){const t0=new Date(),today=ymd(t0),lim=ymd(addD(t0,3)),nm=t0.getHours()*60+t0.getMinutes();
+  return Object.entries(st.slots).map(([id,x])=>({id,...x})).filter(x=>x.eleveId&&st.eleves[x.eleveId]&&x.date<=lim&&(x.date>today||(x.date===today&&mins(x.debut)>nm))).sort((a,b)=>(a.date+a.debut).localeCompare(b.date+b.debut))}
+function renderRem(){
+  const list=upcoming(),todo=list.filter(x=>!x.rappel).length;
+  $('remN').hidden=!todo;$('remN').textContent=todo;
+  if(!list.length){$('rems').innerHTML='<div class="rows"><div class="empty"><b>Aucune leçon dans les 3 prochains jours</b>Les rappels apparaîtront ici automatiquement.</div></div>';return}
+  const groups={};list.forEach(x=>(groups[x.date]=groups[x.date]||[]).push(x));
+  const today=new Date();
+  $('rems').innerHTML=Object.keys(groups).map(dt=>{const d=parse(dt),n=Math.round((d-parse(ymd(today)))/864e5);
+    const lab=n===0?'Aujourd\'hui':n===1?'Demain':'Dans '+n+' jours';
+    return`<div class="rgrp">${lab} · ${JLONG(d)}</div><div class="rows">`+groups[dt].map(x=>{const e=st.eleves[x.eleveId];
+      return`<div class="rem ${x.rappel?'sent':''}"><span class="av" style="background:${esc(e.couleur)}">${esc(initials(e))}</span><span class="t"><b>${esc(e.prenom)} ${esc(e.nom)}</b><span>${esc(x.debut)} – ${esc(x.fin)}${x.option?' · '+esc(x.option):''}</span></span>${x.rappel?`<span><span class="ok">Envoyé ✓</span><br><button class="undo" data-undo="${esc(x.id)}">annuler</button></span>`:e.tel?`<button class="sms" data-sms="${esc(x.id)}">SMS</button>`:`<button class="sms no" data-tel="${esc(x.eleveId)}">Ajouter n°</button>`}</div>`}).join('')+'</div>'}).join('');
+}
+function setView(v){view=v;['Plan','El','Rem','Set'].forEach(k=>$('v'+k).hidden=k!==v);document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));$('fab').hidden=v==='Set'||v==='Rem';if(v==='Set'){$('pN').value=st.profil.nom||'';$('pE').value=st.profil.ecole||''}window.scrollTo(0,0)}
 
 /* ---------- fenêtres ---------- */
 const close=()=>$('modal').innerHTML='';
@@ -297,7 +336,7 @@ function slotForm(s){
     if(mins(d.fin)<=mins(d.debut))return $('sErr').textContent='La fin doit être après le début.';
     const clash=Object.entries(st.slots).map(([id,x])=>({id,...x})).find(x=>x.id!==s.id&&x.date===d.date&&mins(x.debut)<mins(d.fin)&&mins(d.debut)<mins(x.fin));
     if(clash&&!$('sh').dataset.force){$('sh').dataset.force=1;return $('sErr').textContent=`Chevauche ${nomOf(clash)} (${clash.debut} – ${clash.fin}). Touchez Enregistrer pour confirmer.`}
-    st.slots[s.id||uid()]=d;persist();close();const nd=parse(d.date);week=monday(nd);selDay=(nd.getDay()+6)%7;render();toast('Créneau enregistré')};
+    if(s.id&&s.rappel&&s.date===d.date&&s.debut===d.debut)d.rappel=true;st.slots[s.id||uid()]=d;persist();close();const nd=parse(d.date);week=monday(nd);selDay=(nd.getDay()+6)%7;render();toast('Créneau enregistré')};
 }
 function eleveForm(id){
   const e=st.eleves[id]||{nom:'',prenom:'',tel:''};
@@ -346,6 +385,12 @@ $('gbody').onclick=e=>{const b=e.target.closest('.blk');if(b){slotForm({id:b.dat
   const c=e.target.closest('[data-col]');if(!c)return;const y=e.clientY-c.getBoundingClientRect().top;const t=Math.max(H0*60,Math.min((H1-1)*60,H0*60+Math.floor(y/PX*2)*30));
   slotForm({date:ymd(addD(week,+c.dataset.col)),debut:hm(t),fin:hm(t+60)})};
 $('fab').onclick=()=>{if(view==='El')return eleveForm(null);const d=addD(week,selDay),n=new Date();let t=ymd(d)===ymd(n)?Math.min((H1-1)*60,Math.max(H0*60,(n.getHours()+1)*60)):8*60;slotForm({date:ymd(d),debut:hm(t),fin:hm(t+60)})};
+$('rems').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tel)return eleveForm(b.dataset.tel);
+  if(b.dataset.undo){delete st.slots[b.dataset.undo].rappel;persist();renderRem();return}
+  const x={id:b.dataset.sms,...st.slots[b.dataset.sms]},tel=(st.eleves[x.eleveId].tel||'').replace(/[^\d+]/g,'');
+  location.href='sms:'+tel+'?body='+encodeURIComponent(smsText(x));
+  st.slots[x.id].rappel=true;persist();renderRem()};
 $('els').onclick=e=>{const b=e.target.closest('[data-e]');if(b)eleveForm(b.dataset.e)};
 $('q').oninput=()=>renderEleves();
 document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));

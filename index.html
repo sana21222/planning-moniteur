@@ -215,7 +215,7 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addD(x,-((x.getDay()+6)%7))};
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
-const dur=m=>{const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+pad(r):'')};
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r):''):r+' min'};
 const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -280,7 +280,7 @@ function slotForm(s){
   <div class="f"><label for="sEl">Élève</label>${opts?`<select id="sEl">${opts}</select>`:`<p style="margin:0;color:var(--mute);font-size:14px">Aucun élève enregistré. Ajoutez-en un depuis l'onglet Élèves.</p>`}</div>
   <div class="f"><label for="sDate">Date</label><input type="date" id="sDate" value="${esc(s.date)}"></div>
   <div class="two"><div class="f"><label for="sA">Début</label><input type="time" id="sA" step="900" value="${esc(s.debut)}"></div><div class="f"><label for="sB">Fin</label><input type="time" id="sB" step="900" value="${esc(s.fin)}"></div></div>
-  <div class="f"><span class="flab">Durée</span><div class="chips" id="chD">${[60,90,120,180,240].map(m=>`<button type="button" data-min="${m}">${dur(m)}</button>`).join('')}</div></div>
+  <div class="f"><span class="flab">Durée</span><div class="chips" id="chD">${[30,60,90,120,180].map(m=>`<button type="button" data-min="${m}">${dur(m)}</button>`).join('')}</div></div>
   <div class="f"><span class="flab">Option <span style="font-weight:400;color:var(--mute)">(facultatif)</span></span><div class="checks">${OPTIONS.map(o=>`<button type="button" data-o="${o}"><i></i>${o}</button>`).join('')}</div></div>
   <div class="err" id="sErr"></div>
   <div class="acts">${isNew?'<button type="button" class="btn g" data-x>Annuler</button>':'<button type="button" class="btn r" id="sDel">Supprimer</button>'}<button class="btn b">Enregistrer</button></div>`);

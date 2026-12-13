@@ -115,6 +115,8 @@ nav [aria-current=true]{color:var(--blue)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+.chips [data-l]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
+.chips [data-l][aria-pressed=true]::before{box-shadow:0 0 0 2px #fff}
 .chips [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:14px}
 .seg button{border:0;background:none;border-radius:9px;padding:9px;font-weight:700;color:var(--mute)}
@@ -158,7 +160,7 @@ nav [aria-current=true]{color:var(--blue)}
     <h2>Mes élèves</h2>
     <div class="search"><input id="q" type="search" placeholder="Rechercher un élève" autocomplete="off"></div>
     <div class="rows" id="els"></div>
-    <div class="legend"><i></i>Réunions, examens et autres activités sont toujours en rouge.</div>
+    <div class="legend"><i style="background:#d93a30"></i>Réunion <i style="background:#263445;margin-left:10px"></i>Examen <i style="background:#6b7a90;margin-left:10px"></i>Formation et autre</div>
   </section>
 
   <section id="vSet" class="sec" hidden>
@@ -196,6 +198,8 @@ nav [aria-current=true]{color:var(--blue)}
 const H0=7,H1=21,PX=52,RED='#d93a30';
 const PALETTE=['#1f6feb','#e0447c','#12a37a','#f08a00','#7a4de8','#0aa2c0','#c23fb5','#3f8f20','#b8860b','#5865f2','#00897b','#8e5a2b','#2e7d32','#6a5acd'];
 const AUTRES=['Réunion','Examen','Formation','Autre'];
+const TYPECOL={'Réunion':'#d93a30','Examen':'#263445','Formation':'#6b7a90','Autre':'#6b7a90'};
+const typeOf=s=>s.type||AUTRES.find(a=>(s.libelle||'').startsWith(a))||'Autre';
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const $=id=>document.getElementById(id);
@@ -232,7 +236,7 @@ const minsOf=a=>a.reduce((t,s)=>t+mins(s.fin)-mins(s.debut),0);
 function plages(a){const o=[];a.forEach(s=>{const x=mins(s.debut),y=mins(s.fin),l=o[o.length-1];if(l&&x<=l[1])l[1]=Math.max(l[1],y);else o.push([x,y])});return o}
 const isAutre=s=>!s.eleveId||!st.eleves[s.eleveId];
 const nomOf=s=>isAutre(s)?(s.libelle||'Activité'):st.eleves[s.eleveId].prenom+' '+st.eleves[s.eleveId].nom;
-const colOf=s=>isAutre(s)?RED:st.eleves[s.eleveId].couleur;
+const colOf=s=>isAutre(s)?TYPECOL[typeOf(s)]:st.eleves[s.eleveId].couleur;
 const initials=e=>((e.prenom[0]||'')+(e.nom[0]||'')).toUpperCase();
 
 /* ---------- affichage ---------- */
@@ -266,12 +270,12 @@ const close=()=>$('modal').innerHTML='';
 function sheet(html){$('modal').innerHTML=`<div class="ov" id="ov"><form class="sheet" id="sh">${html}</form></div>`;$('ov').onclick=e=>{if(e.target.id==='ov')close()};const x=$('sh').querySelector('[data-x]');if(x)x.onclick=close}
 
 function slotForm(s){
-  const isNew=!s.id;let mode=s.id&&isAutre(s)?'autre':(Object.keys(st.eleves).length||s.eleveId?'eleve':'autre');let lib=s.libelle||'Réunion';
+  const isNew=!s.id;let mode=s.id&&isAutre(s)?'autre':(Object.keys(st.eleves).length||s.eleveId?'eleve':'autre');let lib=s.id&&isAutre(s)?typeOf(s):'Réunion';
   const opts=Object.entries(st.eleves).sort((a,b)=>(a[1].nom+a[1].prenom).localeCompare(b[1].nom+b[1].prenom)).map(([id,e])=>`<option value="${esc(id)}" ${s.eleveId===id?'selected':''}>${esc(e.prenom)} ${esc(e.nom)}</option>`).join('');
   sheet(`<h2>${isNew?'Nouveau créneau':'Modifier le créneau'}</h2>
   <div class="seg"><button type="button" data-m="eleve">Leçon</button><button type="button" data-m="autre">Autre activité</button></div>
   <div class="f" id="fEl"><label for="sEl">Élève</label>${opts?`<select id="sEl">${opts}</select>`:`<p style="margin:0;color:var(--mute);font-size:14px">Aucun élève enregistré. Ajoutez-en un depuis l'onglet Élèves.</p>`}</div>
-  <div class="f" id="fAu"><span class="flab">Type</span><div class="chips" id="chL">${AUTRES.map(a=>`<button type="button" data-l="${a}">${a}</button>`).join('')}</div><input id="sLib" placeholder="Précision (facultatif)" value="${esc(AUTRES.includes(lib)?'':lib)}"></div>
+  <div class="f" id="fAu"><span class="flab">Type</span><div class="chips" id="chL">${AUTRES.map(a=>`<button type="button" data-l="${a}">${a}</button>`).join('')}</div><input id="sLib" placeholder="Précision (facultatif)" value="${esc(s.id&&isAutre(s)?(s.libelle||'').replace(/^(Réunion|Examen|Formation|Autre)( · )?/,''):'')}"></div>
   <div class="f"><label for="sDate">Date</label><input type="date" id="sDate" value="${esc(s.date)}"></div>
   <div class="two"><div class="f"><label for="sA">Début</label><input type="time" id="sA" step="900" value="${esc(s.debut)}"></div><div class="f"><label for="sB">Fin</label><input type="time" id="sB" step="900" value="${esc(s.fin)}"></div></div>
   <div class="f"><span class="flab">Durée</span><div class="chips" id="chD">${[60,90,120,180,240].map(m=>`<button type="button" data-min="${m}">${dur(m)}</button>`).join('')}</div></div>
@@ -281,13 +285,13 @@ function slotForm(s){
     const d=mins($('sB').value||'00:00')-mins($('sA').value||'00:00');$('chD').querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.min===d))};
   if(!AUTRES.includes(lib))lib='Autre';
   $('sh').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;sync()});
-  $('chL').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lib=b.dataset.l;sync()});
+  $('chL').querySelectorAll('[data-l]').forEach(b=>{b.style.setProperty('--c',TYPECOL[b.dataset.l]);b.onclick=()=>{lib=b.dataset.l;sync()}});
   $('chD').querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{const a=$('sA').value;if(a){$('sB').value=hm(Math.min(1439,mins(a)+ +b.dataset.min));sync()}});
   $('sA').oninput=$('sB').oninput=sync;sync();
   if(!isNew)$('sDel').onclick=()=>{if($('sDel').dataset.ok){delete st.slots[s.id];persist();close();render();toast('Créneau supprimé')}else{$('sDel').dataset.ok=1;$('sDel').textContent='Confirmer ?'}};
   $('sh').onsubmit=e=>{e.preventDefault();
     const extra=$('sLib').value.trim();
-    const d={eleveId:mode==='eleve'?($('sEl')?.value||''):'',libelle:mode==='autre'?(lib==='Autre'?(extra||'Autre'):lib+(extra?' · '+extra:'')):'',date:$('sDate').value,debut:$('sA').value,fin:$('sB').value};
+    const d={type:mode==='autre'?lib:'',eleveId:mode==='eleve'?($('sEl')?.value||''):'',libelle:mode==='autre'?(lib==='Autre'?(extra||'Autre'):lib+(extra?' · '+extra:'')):'',date:$('sDate').value,debut:$('sA').value,fin:$('sB').value};
     if(mode==='eleve'&&!d.eleveId)return $('sErr').textContent='Ajoutez d\'abord un élève, ou choisissez « Autre activité ».';
     if(!d.date||!d.debut||!d.fin)return $('sErr').textContent='Indiquez la date, le début et la fin.';
     if(mins(d.fin)<=mins(d.debut))return $('sErr').textContent='La fin doit être après le début.';

@@ -389,7 +389,7 @@ $('rems').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tel)return eleveForm(b.dataset.tel);
   if(b.dataset.undo){delete st.slots[b.dataset.undo].rappel;persist();renderRem();return}
   const x={id:b.dataset.sms,...st.slots[b.dataset.sms]},tel=(st.eleves[x.eleveId].tel||'').replace(/[^\d+]/g,'');
-  location.href='sms:'+tel+'?body='+encodeURIComponent(smsText(x));
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);location.href='sms:'+tel+(ios?'&':'?')+'body='+encodeURIComponent(smsText(x));
   st.slots[x.id].rappel=true;persist();renderRem()};
 $('els').onclick=e=>{const b=e.target.closest('[data-e]');if(b)eleveForm(b.dataset.e)};
 $('q').oninput=()=>renderEleves();

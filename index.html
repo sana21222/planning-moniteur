@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon planning</title>
+<meta name="theme-color" content="#0b4ea2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planning">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, calm and clear
+   IDEA a road-sign blue planning board with yellow road markings
+   PICTURE the week grid itself, lessons as coloured blocks
+   COLOUR white ground, sign blue #0b4ea2, marking yellow #f5c400, student colours
+   TYPE Overpass (highway lettering) for everything
+   LAYOUT blue header band with week + total meter, grid below; phone shows one day */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1420);--panel:light-dark(#f3f6fb,#172033);--ink:light-dark(#0f1a2b,#e9eef7);--mute:light-dark(#5b6b82,#9aa8bf);--line:light-dark(#dde4ef,#26324a);--blue:#0b4ea2;--yellow:#f5c400;--danger:#c8322b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip;margin:0;-webkit-tap-highlight-color:transparent}
+main{padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+button,input,select{font:inherit;color:inherit}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+header{background:var(--blue);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px;border-bottom:6px dashed var(--yellow)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{opacity:.85;font-size:15px}
+.tabs{display:flex;gap:6px}
+.tabs button{background:rgba(255,255,255,.12);border:0;color:#fff;padding:10px 16px;border-radius:999px;cursor:pointer;font-weight:600;min-height:44px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--blue)}
+.weekbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.nav{display:flex;gap:6px;align-items:center}
+.nav button{background:rgba(255,255,255,.14);border:0;color:#fff;width:44px;height:44px;border-radius:12px;cursor:pointer;font-size:20px}
+.nav .today{width:auto;padding:0 14px;font-size:15px;font-weight:600}
+.range{font-size:20px;font-weight:800;white-space:nowrap}
+.meter{flex:1 1 260px;display:flex;gap:12px;align-items:center}
+.bar{flex:1;height:14px;background:rgba(255,255,255,.18);border-radius:8px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--yellow);border-radius:8px;transition:width .3s}
+.total{font-size:28px;font-weight:800;white-space:nowrap}
+.total small{font-size:14px;font-weight:400;opacity:.85}
+.btn{border:0;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700;cursor:pointer}
+.btn.y{background:var(--yellow);color:#14213a}
+.btn.b{background:var(--blue);color:#fff}
+.btn.g{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.d{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn:focus-visible,.tabs button:focus-visible,.nav button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);padding-block:8px}
+main{padding-block:16px 48px}
+.daytabs{display:none;gap:4px;overflow-x:auto;margin-bottom:10px}
+.daytabs button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 4px;min-height:52px;cursor:pointer;font-size:13px}
+.daytabs button b{display:block;font-size:16px}
+.daytabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dh{padding:8px 6px;text-align:center;border-left:1px solid var(--line);background:var(--panel);font-size:14px}
+.dh b{display:block;font-size:20px;line-height:1.1}
+.dh.now b{color:#fff;background:var(--blue);border-radius:999px;width:34px;height:34px;line-height:36px;margin:2px auto 0}
+.dh em{display:block;font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.hours{position:relative}
+.hours span{position:absolute;right:6px;font-size:12px;color:var(--mute);transform:translateY(-8px)}
+.col{position:relative;border-left:1px solid var(--line);cursor:copy;background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--h))}
+.blk{position:absolute;left:3px;right:3px;border-radius:8px;padding:4px 7px;font-size:13px;line-height:1.25;color:#fff;cursor:pointer;overflow:hidden;border:0;text-align:left;box-shadow:inset 3px 0 0 rgba(0,0,0,.18)}
+.blk b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk:hover{filter:brightness(1.07)}
+.list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.dot{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800}
+.card .t{flex:1}
+.card .t b{display:block}
+.card .t span{font-size:13px;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tools input{flex:1 1 220px}
+input,select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+.ov{position:fixed;inset:0;background:rgba(8,14,26,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.sheet{background:var(--bg);border-radius:18px;padding:22px;width:min(460px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet h2{margin:0 0 14px;font-size:24px}
+.f{display:grid;gap:6px;margin-bottom:12px}
+.f label{font-size:14px;font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px}
+.acts .d{margin-right:auto}
+.err{color:var(--danger);font-size:14px;min-height:1em}
+.backup{margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.backup h2{margin:0 0 4px;font-size:22px}
+label.btn{display:inline-flex;align-items:center}
+.empty{padding:28px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#14213a;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:20;max-width:90vw}
+@media(max-width:700px){.daytabs{display:flex}.grid{grid-template-columns:48px minmax(0,1fr)}.grid .off{display:none}.range{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head><body>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1>Mon planning</h1><div class="sub" id="who">Moniteur d'auto-école</div></div>
+    <div class="tabs"><button id="tPlan" aria-pressed="true">Planning</button><button id="tEl" aria-pressed="false">Mes élèves</button></div>
+  </div>
+  <div class="weekbar" id="wb">
+    <div class="nav"><button id="prev" aria-label="Semaine précédente">‹</button><button class="today" id="tod">Aujourd'hui</button><button id="next" aria-label="Semaine suivante">›</button></div>
+    <div class="range" id="range"></div>
+    <div class="meter"><div class="bar"><i id="fill"></i></div><div class="total" id="tot"></div></div>
+    <button class="btn y" id="pdf">Exporter en PDF</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="note" id="status" hidden></div>
+  <section id="vPlan">
+    <div class="daytabs" id="daytabs"></div>
+    <div class="grid" id="grid"></div>
+    <p class="note">Touchez une case vide pour ajouter un créneau, ou un créneau pour le modifier. Chaque créneau est compté séparément : les pauses ne sont jamais comptées.</p>
+  </section>
+  <section id="vEl" hidden>
+    <div class="tools"><input id="q" placeholder="Rechercher un élève" autocomplete="off"><button class="btn b" id="addEl">Ajouter un élève</button><button class="btn g" id="prof">Mon nom</button></div>
+    <div class="list" id="els"></div>
+    <div class="backup"><h2>Sauvegarde</h2><p class="note">Tout est gardé dans le téléphone, sans limite de durée. Faites de temps en temps une sauvegarde (un petit fichier à garder dans vos mails ou vos fichiers) : elle permet de tout retrouver sur un nouveau téléphone.</p><div class="tools"><button class="btn b" id="bak">Faire une sauvegarde</button><label class="btn g" for="imp">Restaurer une sauvegarde</label><input type="file" id="imp" accept=".json,application/json" hidden></div></div>
+    
+  </section>
+</main>
+<div id="modal"></div>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const H0=7,H1=21,PX=52;
+const COLORS=['#0b6ef5','#e0447c','#12a37a','#f08a00','#7a4de8','#d6342a','#0aa2c0','#8a6d00','#c23fb5','#3f7d20'];
+const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addD(x,-((x.getDay()+6)%7))};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+pad(r):'')};
+const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)};
+
+let week=monday(new Date()),selDay=(new Date().getDay()+6)%7,view='plan';
+let eleves={},slots=[],profil={nom:''};
+
+/* ---------- stockage dans le téléphone ---------- */
+const KEY='planning-moniteur-v1';
+let st={eleves:{},slots:{},profil:{nom:'',ecole:''}};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.eleves)st=Object.assign(st,x)}catch(e){}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){toast('Enregistrement impossible : mémoire du téléphone pleine ?')}}
+function sync(){eleves=st.eleves;profil=st.profil;const a=ymd(week),b=ymd(addD(week,6));slots=Object.entries(st.slots).filter(([,s])=>s.date>=a&&s.date<=b).map(([id,s])=>({id,...s}));render()}
+async function saveEleve(id,d){st.eleves[id]=d;persist();sync()}
+async function delEleve(id){delete st.eleves[id];persist();sync()}
+async function saveSlot(id,d){st.slots[id]=d;persist();sync()}
+async function delSlot(id){delete st.slots[id];persist();sync()}
+function subWeek(){sync()}
+function status(t){$('status').textContent=t;$('status').hidden=!t}
+async function share(blob,name,title){
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Fichier enregistré : '+name)}
+function boot(){sync();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ---------- calculs ---------- */
+const dayIdx=s=>Math.round((parse(s.date)-week)/864e5);
+const slotsOf=i=>slots.filter(s=>dayIdx(s)===i).sort((a,b)=>mins(a.debut)-mins(b.debut));
+const minsOf=arr=>arr.reduce((t,s)=>t+mins(s.fin)-mins(s.debut),0);
+function plages(arr){const out=[];arr.forEach(s=>{const a=mins(s.debut),b=mins(s.fin);const l=out[out.length-1];if(l&&a<=l[1])l[1]=Math.max(l[1],b);else out.push([a,b])});return out}
+const nomEl=s=>{if(s.eleveId&&eleves[s.eleveId]){const e=eleves[s.eleveId];return e.prenom+' '+e.nom}return s.libelle||'Activité'};
+const colEl=s=>s.eleveId&&eleves[s.eleveId]?eleves[s.eleveId].couleur:'#5b6b82';
+
+/* ---------- rendu ---------- */
+function render(){
+  $('who').textContent=profil.nom?profil.nom+' · moniteur d\'auto-école':'Moniteur d\'auto-école';
+  const end=addD(week,6);
+  $('range').textContent=week.getDate()+' '+MOIS[week.getMonth()]+' – '+end.getDate()+' '+MOIS[end.getMonth()]+' '+end.getFullYear();
+  const tm=minsOf(slots);
+  $('tot').innerHTML=esc(dur(tm))+' <small>/ 35 h</small>';
+  $('fill').style.width=Math.min(100,tm/(35*60)*100)+'%';
+  const today=ymd(new Date());
+  $('daytabs').innerHTML=JOURS.map((j,i)=>{const d=addD(week,i);return`<button data-d="${i}" aria-pressed="${i===selDay}">${j.slice(0,3)}<b>${d.getDate()}</b></button>`}).join('');
+  let g=`<div class="dh" style="background:var(--panel)"></div>`;
+  JOURS.forEach((j,i)=>{const d=addD(week,i);const m=minsOf(slotsOf(i));g+=`<div class="dh ${ymd(d)===today?'now':''} ${i!==selDay?'off':''}">${j.slice(0,3)}<b>${d.getDate()}</b><em>${m?esc(dur(m)):'–'}</em></div>`});
+  const hh=(H1-H0)*PX;
+  g+=`<div class="hours" style="height:${hh}px">${Array.from({length:H1-H0},(_,k)=>k?`<span style="top:${k*PX}px">${H0+k}h</span>`:'').join('')}</div>`;
+  JOURS.forEach((j,i)=>{
+    g+=`<div class="col ${i!==selDay?'off':''}" data-col="${i}" style="height:${hh}px;--h:${PX}px">`+slotsOf(i).map(s=>{
+      const a=mins(s.debut),b=mins(s.fin),top=(a-H0*60)/60*PX,h=Math.max(22,(b-a)/60*PX-2);
+      return`<button class="blk" data-s="${esc(s.id)}" style="top:${top}px;height:${h}px;background:${esc(colEl(s))}"><b>${esc(nomEl(s))}</b>${esc(s.debut)}–${esc(s.fin)}</button>`}).join('')+`</div>`});
+  $('grid').innerHTML=g;
+  renderEleves();
+}
+function renderEleves(){
+  const q=$('q').value.trim().toLowerCase();
+  const arr=Object.entries(eleves).filter(([,e])=>(e.prenom+' '+e.nom).toLowerCase().includes(q)).sort((a,b)=>a[1].nom.localeCompare(b[1].nom));
+  $('els').innerHTML=arr.length?arr.map(([id,e])=>{const m=minsOf(slots.filter(s=>s.eleveId===id));return`<div class="card"><div class="dot" style="background:${esc(e.couleur)}">${esc((e.prenom[0]||'')+(e.nom[0]||'')).toUpperCase()}</div><div class="t"><b>${esc(e.prenom)} ${esc(e.nom)}</b><span>${e.tel?esc(e.tel)+' · ':''}${m?esc(dur(m))+' cette semaine':'Aucune leçon cette semaine'}</span></div><button class="btn g" data-e="${esc(id)}">Modifier</button></div>`}).join(''):`<div class="empty">${Object.keys(eleves).length?'Aucun élève ne correspond.':'Ajoutez vos élèves une fois : ensuite, il suffit de les choisir dans la liste pour créer un créneau.'}</div>`;
+}
+
+/* ---------- fenêtres ---------- */
+const close=()=>$('modal').innerHTML='';
+function slotForm(s){
+  const isNew=!s.id;
+  const opts=Object.entries(eleves).sort((a,b)=>a[1].nom.localeCompare(b[1].nom)).map(([id,e])=>`<option value="${esc(id)}" ${s.eleveId===id?'selected':''}>${esc(e.prenom)} ${esc(e.nom)}</option>`).join('');
+  $('modal').innerHTML=`<div class="ov" id="ov"><form class="sheet" id="sf"><h2>${isNew?'Nouveau créneau':'Modifier le créneau'}</h2>
+  <div class="f"><label for="sEl">Élève</label><select id="sEl"><option value="">— Autre activité (examen, réunion…) —</option>${opts}</select></div>
+  <div class="f" id="libF" ${s.eleveId?'hidden':''}><label for="sLib">Intitulé</label><input id="sLib" value="${esc(s.libelle||'')}" placeholder="Ex. Examen pratique"></div>
+  <div class="f"><label for="sDate">Date</label><input type="date" id="sDate" value="${esc(s.date)}" required></div>
+  <div class="row2"><div class="f"><label for="sA">Début</label><input type="time" id="sA" step="900" value="${esc(s.debut)}" required></div><div class="f"><label for="sB">Fin</label><input type="time" id="sB" step="900" value="${esc(s.fin)}" required></div></div>
+  <div class="f"><label>Durée rapide</label><div class="chips">${[60,90,120,180,240].map(m=>`<button type="button" data-m="${m}">${dur(m)}</button>`).join('')}</div></div>
+  <div class="err" id="sErr"></div>
+  <div class="acts">${isNew?'':'<button type="button" class="btn d" id="sDel">Supprimer</button>'}<button type="button" class="btn g" id="sX">Annuler</button><button class="btn b">Enregistrer</button></div></form></div>`;
+  if(!Object.keys(eleves).length&&isNew)$('sErr').textContent='Astuce : ajoutez vos élèves dans « Mes élèves » pour les choisir ici.';
+  $('sEl').onchange=()=>$('libF').hidden=!!$('sEl').value;
+  $('sf').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const a=$('sA').value;if(a)$('sB').value=hm(Math.min(24*60-1,mins(a)+ +b.dataset.m))});
+  $('sX').onclick=close;$('ov').onclick=e=>{if(e.target.id==='ov')close()};
+  if(!isNew)$('sDel').onclick=async()=>{if($('sDel').dataset.ok){await delSlot(s.id).catch(()=>toast('Suppression impossible'));close();toast('Créneau supprimé')}else{$('sDel').dataset.ok=1;$('sDel').textContent='Confirmer la suppression'}};
+  $('sf').onsubmit=async e=>{e.preventDefault();
+    const d={eleveId:$('sEl').value,libelle:$('sEl').value?'':($('sLib').value.trim()||'Activité'),date:$('sDate').value,debut:$('sA').value,fin:$('sB').value};
+    if(!d.date||!d.debut||!d.fin)return $('sErr').textContent='Remplissez la date, le début et la fin.';
+    if(mins(d.fin)<=mins(d.debut))return $('sErr').textContent='La fin doit être après le début.';
+    const all=Object.entries(st.slots).map(([id,x])=>({id,...x}));
+    const clash=all.find(x=>x.id!==s.id&&x.date===d.date&&mins(x.debut)<mins(d.fin)&&mins(d.debut)<mins(x.fin));
+    if(clash&&!$('sf').dataset.force){$('sf').dataset.force=1;return $('sErr').textContent=`Chevauche « ${nomEl(clash)} » (${clash.debut}–${clash.fin}). Enregistrez à nouveau pour confirmer.`}
+    try{await saveSlot(s.id||uid(),d);close();const nd=parse(d.date);if(ymd(monday(nd))!==ymd(week)){week=monday(nd);subWeek()}selDay=(nd.getDay()+6)%7;render();toast('Créneau enregistré')}catch(err){$('sErr').textContent='Enregistrement impossible. Vérifiez la connexion.'}};
+}
+function eleveForm(id){
+  const e=eleves[id]||{nom:'',prenom:'',tel:'',couleur:COLORS[Object.keys(eleves).length%COLORS.length]};let col=e.couleur;
+  $('modal').innerHTML=`<div class="ov" id="ov"><form class="sheet" id="ef"><h2>${id?'Modifier l\'élève':'Nouvel élève'}</h2>
+  <div class="row2"><div class="f"><label for="eP">Prénom</label><input id="eP" value="${esc(e.prenom)}" required></div><div class="f"><label for="eN">Nom</label><input id="eN" value="${esc(e.nom)}" required></div></div>
+  <div class="f"><label for="eT">Téléphone (facultatif)</label><input id="eT" type="tel" value="${esc(e.tel||'')}"></div>
+  <div class="f"><label>Couleur dans l'agenda</label><div class="sw">${COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Couleur" aria-pressed="${c===col}"></button>`).join('')}</div></div>
+  <div class="err" id="eErr"></div>
+  <div class="acts">${id?'<button type="button" class="btn d" id="eDel">Supprimer</button>':''}<button type="button" class="btn g" id="eX">Annuler</button><button class="btn b">Enregistrer</button></div></form></div>`;
+  $('ef').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c;$('ef').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('eX').onclick=close;$('ov').onclick=ev=>{if(ev.target.id==='ov')close()};
+  if(id)$('eDel').onclick=async()=>{if($('eDel').dataset.ok){await delEleve(id).catch(()=>toast('Suppression impossible'));close();toast('Élève supprimé')}else{$('eDel').dataset.ok=1;$('eDel').textContent='Confirmer (ses créneaux restent)'}};
+  $('ef').onsubmit=async ev=>{ev.preventDefault();const d={prenom:$('eP').value.trim(),nom:$('eN').value.trim(),tel:$('eT').value.trim(),couleur:col};
+    if(!d.prenom||!d.nom)return $('eErr').textContent='Prénom et nom sont nécessaires.';
+    try{await saveEleve(id||uid(),d);close();toast('Élève enregistré')}catch(err){$('eErr').textContent='Enregistrement impossible.'}};
+}
+function profForm(){
+  $('modal').innerHTML=`<div class="ov" id="ov"><form class="sheet" id="pf"><h2>Mon nom</h2><p class="note">Il apparaît en haut du relevé PDF envoyé au service RH.</p>
+  <div class="f"><label for="pN">Prénom et nom</label><input id="pN" value="${esc(profil.nom||'')}"></div>
+  <div class="f"><label for="pE">Auto-école (facultatif)</label><input id="pE" value="${esc(profil.ecole||'')}"></div>
+  <div class="acts"><button type="button" class="btn g" id="pX">Annuler</button><button class="btn b">Enregistrer</button></div></form></div>`;
+  $('pX').onclick=close;
+  $('pf').onsubmit=async e=>{e.preventDefault();st.profil={nom:$('pN').value.trim(),ecole:$('pE').value.trim()};persist();close();sync()};
+}
+
+/* ---------- PDF ---------- */
+async function exportPDF(){
+  if(!window.jspdf)return toast('Le module PDF n\'a pas pu se charger.');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const end=addD(week,6),fr=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+  doc.setFillColor(11,78,162);doc.rect(0,0,210,30,'F');doc.setFillColor(245,196,0);doc.rect(0,30,210,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Relevé d\'heures hebdomadaire',14,13);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('Semaine du '+fr(week)+' au '+fr(end),14,21);
+  doc.text([profil.nom||'Moniteur',profil.ecole||''].filter(Boolean).join(' · '),196,13,{align:'right'});
+  const tm=minsOf(slots);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Total : '+dur(tm),196,22,{align:'right'});
+  const body=JOURS.map((j,i)=>{const arr=slotsOf(i),m=minsOf(arr);return[j+' '+fr(addD(week,i)),plages(arr).map(p=>hm(p[0])+' – '+hm(p[1])).join('\n')||'Repos',m?dur(m):'–']});
+  doc.autoTable({startY:40,head:[['Jour','Plages travaillées','Heures']],body,foot:[['Total semaine','',dur(tm)]],theme:'grid',headStyles:{fillColor:[11,78,162]},footStyles:{fillColor:[245,196,0],textColor:20},styles:{fontSize:10,cellPadding:3},columnStyles:{0:{cellWidth:50},2:{cellWidth:28,halign:'right'}}});
+  const det=[];JOURS.forEach((j,i)=>slotsOf(i).forEach(s=>det.push([j.slice(0,3)+' '+fr(addD(week,i)).slice(0,5),s.debut,s.fin,dur(mins(s.fin)-mins(s.debut)),nomEl(s)])));
+  doc.setTextColor(20);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text('Détail des créneaux',14,doc.lastAutoTable.finalY+12);
+  doc.autoTable({startY:doc.lastAutoTable.finalY+16,head:[['Date','Début','Fin','Durée','Élève / activité']],body:det.length?det:[['','','','','Aucun créneau']],theme:'striped',headStyles:{fillColor:[11,78,162]},styles:{fontSize:9.5,cellPadding:2.5}});
+  let y=doc.lastAutoTable.finalY+16;if(y>260){doc.addPage();y=30}
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Signature du moniteur :',14,y);doc.text('Visa du responsable :',115,y);
+  doc.setFontSize(8);doc.setTextColor(120);doc.text('Édité le '+fr(new Date()),14,290);
+  await share(doc.output('blob'),'Releve-heures-'+ymd(week)+'.pdf','Relevé d\'heures');
+}
+
+/* ---------- événements ---------- */
+$('prev').onclick=()=>{week=addD(week,-7);subWeek();render()};
+$('next').onclick=()=>{week=addD(week,7);subWeek();render()};
+$('tod').onclick=()=>{week=monday(new Date());selDay=(new Date().getDay()+6)%7;subWeek();render()};
+$('daytabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){selDay=+b.dataset.d;render()}};
+$('grid').onclick=e=>{const b=e.target.closest('.blk');if(b){const s=slots.find(x=>x.id===b.dataset.s);if(s)slotForm(s);return}
+  const c=e.target.closest('[data-col]');if(!c)return;const r=c.getBoundingClientRect(),y=e.clientY-r.top;const st=Math.max(H0*60,Math.min((H1-1)*60,H0*60+Math.floor(y/PX*4)*15));
+  slotForm({date:ymd(addD(week,+c.dataset.col)),debut:hm(st),fin:hm(st+60),eleveId:''})};
+$('els').onclick=e=>{const b=e.target.closest('[data-e]');if(b)eleveForm(b.dataset.e)};
+$('addEl').onclick=()=>eleveForm(null);$('prof').onclick=profForm;$('q').oninput=renderEleves;$('pdf').onclick=exportPDF;
+const setView=v=>{view=v;$('vPlan').hidden=v!=='plan';$('vEl').hidden=v==='plan';$('tPlan').setAttribute('aria-pressed',v==='plan');$('tEl').setAttribute('aria-pressed',v!=='plan')};
+$('tPlan').onclick=()=>setView('plan');$('tEl').onclick=()=>setView('el');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('bak').onclick=()=>share(new Blob([JSON.stringify(st,null,1)],{type:'application/json'}),'Sauvegarde-planning-'+ymd(new Date())+'.json','Sauvegarde planning');
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const x=JSON.parse(await f.text());if(!x||typeof x.eleves!=='object'||typeof x.slots!=='object')throw 0;
+  const n=Object.keys(x.slots).length;if(!confirmBox('Restaurer cette sauvegarde ? '+Object.keys(x.eleves).length+' élèves et '+n+' créneaux remplaceront les données actuelles.',()=>{st={eleves:x.eleves,slots:x.slots,profil:x.profil||{nom:'',ecole:''}};persist();sync();toast('Sauvegarde restaurée')}));}catch(err){toast('Ce fichier n\'est pas une sauvegarde valide.')}};
+function confirmBox(msg,ok){$('modal').innerHTML=`<div class="ov" id="ov"><div class="sheet"><h2>Restaurer</h2><p>${esc(msg)}</p><div class="acts"><button class="btn g" id="cX">Annuler</button><button class="btn b" id="cOk">Restaurer</button></div></div></div>`;$('cX').onclick=close;$('cOk').onclick=()=>{close();ok()};return true}
+boot();
+}
+</script>
+
+</body></html>

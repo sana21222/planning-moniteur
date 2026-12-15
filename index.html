@@ -224,6 +224,31 @@ main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 input:focus,select:focus{outline-color:#ff9a4d}
 .sheet{background:#111114;border:1px solid var(--line)}
 #toast{background:#f2f2f5;color:#000;font-weight:700;border-radius:99px}
+
+/* ---------- vue mois ---------- */
+.vtog{grid-template-columns:repeat(3,1fr)}
+body.mo .days,body.mo .cal,body.mo .hint,body.mo .track{display:none}
+.mcal{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:12px 10px 10px}
+.mhead,.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.mhead span{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding-bottom:6px}
+.mday{border:0;border-radius:12px;min-height:58px;padding:6px 2px;display:grid;justify-items:center;align-content:start;gap:3px;background:#17171c;color:var(--ink)}
+.mday b{font-size:15px;font-weight:700}
+.mday em{font-style:normal;font-size:12px;font-weight:700;color:var(--mute)}
+.mday.w{background:color-mix(in srgb,#ff9a4d calc(var(--k)*100%),#1c1c22)}
+.mday.w em{color:#fff}
+.mday.w.hi b,.mday.w.hi em{color:#1b0d02}
+.mday.tdy{box-shadow:inset 0 0 0 2px #ff9a4d}
+.mday.out{visibility:hidden}
+.mtot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:16px 18px;border-radius:18px;background:#1a1a1f;border:1px solid var(--line)}
+.mtot span{font-weight:700}.mtot small{display:block;font-size:13px;color:var(--mute);font-weight:500;margin-top:2px}
+.mtot b{font-size:28px;font-weight:800;color:#ff9a4d;letter-spacing:-.02em}
+.mweeks{margin-top:22px}
+.mweeks h3{font-size:18px;margin:0 4px 10px}
+.mw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.mw:first-child{border-top:0}
+.mw b{font-weight:700}.mw small{grid-column:1;font-size:13px;color:var(--mute)}
+.mw .h{grid-row:1/span 2;grid-column:2;text-align:right;font-weight:800;font-size:17px;white-space:nowrap}
+.mw .h i{display:block;font-style:normal;font-size:12px;color:#ff9a4d;font-weight:700}
 </style>
 </head><body>
 <header>
@@ -245,11 +270,12 @@ input:focus,select:focus{outline-color:#ff9a4d}
 
 <main class="in">
   <section id="vPlan">
-    <div class="vtog" id="vtog"><button data-vm="jour">Jour</button><button data-vm="semaine">Semaine</button></div>
+    <div class="vtog" id="vtog"><button data-vm="jour">Jour</button><button data-vm="semaine">Semaine</button><button data-vm="mois">Mois</button></div>
     <div class="days" id="days"></div>
     <div class="cal"><div class="ghead" id="ghead"></div><div class="gbody" id="gbody"></div></div>
     <p class="hint">Touchez une heure libre ou le bouton + pour ajouter un créneau.</p>
     <div class="recap" id="recap"></div>
+    <div id="mview" hidden></div>
   </section>
 
   <section id="vEl" class="sec" hidden>
@@ -330,6 +356,7 @@ function autoColor(){
   return free[Math.floor(Math.random()*free.length)];
 }
 
+let mref=null;
 let vmode=(()=>{try{return localStorage.getItem('pm-vue')||'semaine'}catch(e){return 'semaine'}})(),week=monday(new Date()),selDay=(new Date().getDay()+6)%7,view='Plan';
 const weekSlots=()=>{const a=ymd(week),b=ymd(addD(week,6));return Object.entries(st.slots).filter(([,s])=>s.date>=a&&s.date<=b).map(([id,s])=>({id,...s}))};
 const dayIdx=s=>Math.round((parse(s.date)-week)/864e5);
@@ -341,6 +368,29 @@ const colOf=s=>isAutre(s)?'#6b7a90':st.eleves[s.eleveId].couleur;
 const initials=e=>((e.prenom[0]||'')+(e.nom[0]||'')).toUpperCase();
 
 /* ---------- affichage ---------- */
+const MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const firstOf=d=>new Date(d.getFullYear(),d.getMonth(),1);
+function monthData(m){
+  const a=ymd(m),last=new Date(m.getFullYear(),m.getMonth()+1,0),b=ymd(last);
+  const all=Object.entries(st.slots).map(([id,x])=>({id,...x}));
+  const ms=all.filter(x=>x.date>=a&&x.date<=b);
+  const days=[];for(let d=new Date(m);d<=last;d=addD(d,1)){const k=ymd(d),arr=ms.filter(x=>x.date===k).sort((p,q)=>mins(p.debut)-mins(q.debut));days.push({d:new Date(d),arr,m:minsOf(arr)})}
+  const weeks=[];for(let w=monday(m);w<=last;w=addD(w,7)){const we=addD(w,6),wa=ymd(w),wb=ymd(we);const full=all.filter(x=>x.date>=wa&&x.date<=wb);const inM=full.filter(x=>x.date>=a&&x.date<=b);
+    weeks.push({w,we,inMonth:minsOf(inM),total:minsOf(full),partial:w<m||we>last})}
+  return{ms,days,weeks,total:minsOf(ms),last};
+}
+function renderMonth(){
+  const m=mref,md=monthData(m),today=ymd(new Date()),max=Math.max(480,...md.days.map(x=>x.m));
+  $('range').textContent=MOISL[m.getMonth()][0].toUpperCase()+MOISL[m.getMonth()].slice(1)+' '+m.getFullYear();
+  $('tot').textContent=dur(md.total);const nj=md.days.filter(x=>x.m).length;$('restx').textContent=nj+' jour'+(nj>1?'s':'')+' travaillé'+(nj>1?'s':'');
+  const lead=(m.getDay()+6)%7;
+  let g='';for(let k=0;k<lead;k++)g+='<div class="mday out"></div>';
+  md.days.forEach(x=>{const k=x.m/max;g+=`<button class="mday ${x.m?'w':''} ${k>.55?'hi':''} ${ymd(x.d)===today?'tdy':''}" data-md="${ymd(x.d)}" style="--k:${(.25+k*.75).toFixed(2)}"><b>${x.d.getDate()}</b><em>${x.m?dur(x.m):''}</em></button>`});
+  const ot=md.weeks.reduce((t,w)=>t+Math.max(0,w.total-2100),0);
+  $('mview').innerHTML=`<div class="mcal"><div class="mhead">${['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="mgrid">${g}</div></div>
+  <div class="mtot"><span>Total du mois<small>${md.ms.length} leçon${md.ms.length>1?'s':''}${ot?' · '+dur(ot)+' au-delà de 35 h/sem.':''}</small></span><b>${dur(md.total)}</b></div>
+  <div class="mweeks"><h3>Par semaine</h3><div class="rows">${md.weeks.map(w=>`<div class="mw"><b>Du ${w.w.getDate()} ${MOIS[w.w.getMonth()]} au ${w.we.getDate()} ${MOIS[w.we.getMonth()]}</b><small>${w.partial?'Semaine à cheval · '+dur(w.total)+' sur toute la semaine':'Semaine complète'}</small><div class="h">${dur(w.inMonth)}${w.total>2100?`<i>+${dur(w.total-2100)} au-delà de 35 h</i>`:''}</div></div>`).join('')}</div></div>`;
+}
 function render(){
   const ws=weekSlots(),byDay=JOURS.map((_,i)=>ws.filter(s=>dayIdx(s)===i).sort((a,b)=>mins(a.debut)-mins(b.debut)));
   const end=addD(week,6),today=ymd(new Date());
@@ -357,6 +407,7 @@ function render(){
       return`<button class="blk" data-s="${esc(s.id)}" style="top:${(a-H0*60)/60*PX+1}px;height:${h}px;--c:${esc(colOf(s))}">${s.option?`<em class="tag"><span class="full">${esc(s.option)}</span><span class="short">${s.option==='Passerelle'?'Pass.':'Exam'}</span></em>`:''}<b><span class="full">${esc(nomOf(s))}</span><span class="short">${esc(isAutre(s)?nomOf(s):st.eleves[s.eleveId].prenom)}</span></b><span>${esc(s.debut)} – ${esc(s.fin)}</span></button>`}).join('')+(isToday?`<div class="nowline" style="top:${(nm-H0*60)/60*PX}px"></div>`:'')+'</div>'});
   $('gbody').innerHTML=g;
   document.body.classList.toggle('wk',vmode==='semaine');
+  document.body.classList.toggle('mo',vmode==='mois');$('mview').hidden=vmode!=='mois';if(vmode==='mois'){if(!mref)mref=firstOf(addD(week,selDay));renderMonth()}
   $('vtog').querySelectorAll('[data-vm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vm===vmode));
   $('recap').hidden=vmode!=='semaine';
   $('recap').innerHTML='<h3>Récapitulatif de la semaine</h3><div class="rows">'+JOURS.map((j,i)=>{const d=addD(week,i),pl=plages(byDay[i]),m=minsOf(byDay[i]);
@@ -438,6 +489,43 @@ async function share(blob,name,title){
   const file=new File([blob],name,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Fichier enregistré : '+name)}
+async function exportMonthPDF(){
+  if(!window.jspdf)return toast('Connexion nécessaire la première fois pour créer le PDF.');
+  const m=mref,md=monthData(m),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+  const fr=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+  const INK=[20,20,24],GREY=[120,120,130],LINE=[228,228,233],SOFT=[245,245,247],OR=[232,116,40];
+  const L=16,R=194,W=R-L,mname=MOISL[m.getMonth()][0].toUpperCase()+MOISL[m.getMonth()].slice(1)+' '+m.getFullYear();
+  doc.setFillColor(...OR);doc.rect(0,0,210,3,'F');
+  doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.text('Relevé d\'heures mensuel',L,22);
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(...GREY);doc.text(mname+' · du '+fr(m)+' au '+fr(md.last),L,29);
+  doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(st.profil.nom||'Moniteur',R,20,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GREY);doc.text(st.profil.ecole||'Moniteur d\'auto-école',R,26,{align:'right'});
+  const nj=md.days.filter(x=>x.m).length,nbEx=md.ms.filter(x=>x.option==='Examen').length,nbPa=md.ms.filter(x=>x.option==='Passerelle').length,ot=md.weeks.reduce((t,w)=>t+Math.max(0,w.total-2100),0);
+  const cards=[['Total du mois',dur(md.total),ot?'dont '+dur(ot)+' au-delà de 35 h/sem.':''],['Jours travaillés',String(nj),''],['Leçons',String(md.ms.length),[nbEx?nbEx+' examen'+(nbEx>1?'s':''):'',nbPa?nbPa+' passerelle'+(nbPa>1?'s':''):''].filter(Boolean).join(' · ')]];
+  const cw=[W*0.44,W*0.26,W*0.30-8];let cx=L;
+  cards.forEach(([lab,val,sub],k)=>{const w=cw[k];doc.setFillColor(...SOFT);doc.roundedRect(cx,37,w,24,3,3,'F');if(k===0){doc.setFillColor(...OR);doc.roundedRect(cx,37,1.6,24,.8,.8,'F')}
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);doc.text(lab.toUpperCase(),cx+5,43.5);
+    doc.setFont('helvetica','bold');doc.setFontSize(k===0?20:16);doc.setTextColor(...(k===0?OR:INK));doc.text(val,cx+5,52.5);
+    if(sub){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);doc.text(sub,cx+5,58)}cx+=w+4});
+  const lines=d=>{if(d.section==='body'){doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height)}if(d.section==='head'){doc.setDrawColor(...INK);doc.setLineWidth(.4);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height)}};
+  const base={theme:'plain',margin:{left:L,right:210-R,top:16,bottom:18},styles:{fontSize:9.5,cellPadding:{top:2.4,bottom:2.4,left:2,right:2},textColor:INK,valign:'top'},headStyles:{fontSize:7.5,textColor:GREY,fontStyle:'bold'},didDrawCell:lines};
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Heures par semaine',L,73);
+  doc.autoTable({...base,startY:77,head:[['SEMAINE','HEURES DANS LE MOIS','TOTAL DE LA SEMAINE','AU-DELÀ DE 35 H']],
+    body:md.weeks.map(w=>['Du '+fr(w.w).slice(0,5)+' au '+fr(w.we).slice(0,5)+(w.partial?'  (à cheval)':''),dur(w.inMonth),dur(w.total),w.total>2100?'+'+dur(w.total-2100):'—']),
+    foot:[[{content:'Total du mois',colSpan:1},dur(md.total),'',ot?'+'+dur(ot):'—']],footStyles:{fillColor:INK,textColor:255,fontStyle:'bold',fontSize:10.5,cellPadding:{top:3.4,bottom:3.4,left:3,right:3}},
+    columnStyles:{1:{halign:'right',fontStyle:'bold'},2:{halign:'right'},3:{halign:'right',textColor:OR,fontStyle:'bold'}},
+    didParseCell:d=>{if(d.column.index>0)d.cell.styles.halign='right';if(d.section==='foot'&&d.column.index===1)d.cell.styles.textColor=OR}});
+  let y=doc.lastAutoTable.finalY+12;if(y>250){doc.addPage();y=24}
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Heures par jour',L,y);
+  const wd=md.days.filter(x=>x.m);
+  doc.autoTable({...base,startY:y+4,head:[['JOUR','PLAGES TRAVAILLÉES','LEÇONS','HEURES']],
+    body:wd.length?wd.map(x=>[JOURS[(x.d.getDay()+6)%7]+' '+fr(x.d).slice(0,5),plages(x.arr).map(p=>hm(p[0])+' – '+hm(p[1])).join('\n'),x.arr.length+(x.arr.some(a=>a.option)?'  ('+x.arr.filter(a=>a.option).map(a=>a.option.toLowerCase()).join(', ')+')':''),dur(x.m)]):[['','Aucune heure ce mois-ci','','']],
+    columnStyles:{0:{cellWidth:34,fontStyle:'bold'},1:{cellWidth:44},3:{cellWidth:20,halign:'right',fontStyle:'bold'}},
+    didParseCell:d=>{if(d.section==='head'&&d.column.index===3)d.cell.styles.halign='right'}});
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(L,284,R,284);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...GREY);
+    doc.text('Relevé mensuel · '+(st.profil.nom||'Moniteur')+' · '+mname,L,289);doc.text('Édité le '+fr(new Date())+'  ·  page '+i+'/'+n,R,289,{align:'right'})}
+  await share(doc.output('blob'),'Releve-heures-'+m.getFullYear()+'-'+pad(m.getMonth()+1)+'.pdf','Relevé d\'heures mensuel');
+}
 async function exportPDF(){
   if(!window.jspdf)return toast('Connexion nécessaire la première fois pour créer le PDF.');
   const ws=weekSlots(),byDay=JOURS.map((_,i)=>ws.filter(s=>dayIdx(s)===i).sort((a,b)=>mins(a.debut)-mins(b.debut)));
@@ -494,10 +582,10 @@ async function exportPDF(){
 }
 
 /* ---------- événements ---------- */
-$('prev').onclick=()=>{week=addD(week,-7);render()};
-$('next').onclick=()=>{week=addD(week,7);render()};
-$('tod').onclick=()=>{week=monday(new Date());selDay=(new Date().getDay()+6)%7;render()};
-$('vtog').onclick=e=>{const b=e.target.closest('[data-vm]');if(!b)return;vmode=b.dataset.vm;try{localStorage.setItem('pm-vue',vmode)}catch(err){}render()};
+$('prev').onclick=()=>{if(vmode==='mois'){mref=new Date(mref.getFullYear(),mref.getMonth()-1,1);render();return}week=addD(week,-7);render()};
+$('next').onclick=()=>{if(vmode==='mois'){mref=new Date(mref.getFullYear(),mref.getMonth()+1,1);render();return}week=addD(week,7);render()};
+$('tod').onclick=()=>{mref=firstOf(new Date());week=monday(new Date());selDay=(new Date().getDay()+6)%7;render()};
+$('vtog').onclick=e=>{const b=e.target.closest('[data-vm]');if(!b)return;if(b.dataset.vm==='mois'&&vmode!=='mois')mref=firstOf(addD(week,selDay));if(vmode==='mois'&&b.dataset.vm!=='mois'&&mref&&!(week>=monday(mref)&&week<=new Date(mref.getFullYear(),mref.getMonth()+1,0))){week=monday(mref);selDay=(mref.getDay()+6)%7}vmode=b.dataset.vm;try{localStorage.setItem('pm-vue',vmode)}catch(err){}render()};
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){selDay=+b.dataset.d;render()}};
 $('gbody').onclick=e=>{const b=e.target.closest('.blk');if(b){slotForm({id:b.dataset.s,...st.slots[b.dataset.s]});return}
   const c=e.target.closest('[data-col]');if(!c)return;const y=e.clientY-c.getBoundingClientRect().top;const t=Math.max(H0*60,Math.min((H1-1)*60,H0*60+Math.floor(y/PX*2)*30));
@@ -512,7 +600,8 @@ $('rems').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 $('els').onclick=e=>{const b=e.target.closest('[data-e]');if(b)eleveForm(b.dataset.e)};
 $('q').oninput=()=>renderEleves();
 document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
-$('pdf').onclick=exportPDF;
+$('pdf').onclick=()=>vmode==='mois'?exportMonthPDF():exportPDF();
+$('mview').onclick=e=>{const b=e.target.closest('[data-md]');if(!b)return;const d=parse(b.dataset.md);week=monday(d);selDay=(d.getDay()+6)%7;vmode='jour';try{localStorage.setItem('pm-vue',vmode)}catch(err){}render();window.scrollTo(0,0)};
 $('pf').onsubmit=e=>{e.preventDefault();st.profil={nom:$('pN').value.trim(),ecole:$('pE').value.trim()};persist();render();toast('Enregistré')};
 $('bak').onclick=()=>share(new Blob([JSON.stringify(st)],{type:'application/json'}),'Sauvegarde-planning-'+ymd(new Date())+'.json','Sauvegarde planning');
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text());if(!x||typeof x.eleves!=='object'||typeof x.slots!=='object')throw 0}catch(err){return toast('Ce fichier n\'est pas une sauvegarde valide.')}

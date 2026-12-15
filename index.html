@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon planning</title>
-<meta name="theme-color" content="#0f2a52">
+<meta name="theme-color" content="#111114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planning">
@@ -10,13 +10,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c121d;--card:#161f2e;--ink:#e9eef7;--mute:#93a1b8;--line:#253049;--soft:#1c2740;--blue:#2f6fed;--yellow:#ff9a4d;--head:#0f2a52;--red:#d93a30}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .in{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -185,6 +185,45 @@ body:not(.wk) .blk .short{display:none}
 @media(min-width:760px){.blk .short{display:none}}
 @media(min-width:760px){.days{display:none}.sheet{border-radius:22px;margin-bottom:auto;margin-top:8vh}.ov{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}.track i{transition:none}}
+
+/* ---------- thème Noir profond ---------- */
+:root{--bg:#000;--card:#111114;--soft:#1a1a1f;--line:rgba(255,255,255,.07);--mute:#8b8b93;--ink:#f2f2f5;--blue:#ff9a4d;--yellow:#ff9a4d;--head:#111114}
+header{background:#111114;border-radius:0 0 28px 28px;border-bottom:1px solid rgba(255,255,255,.06);box-shadow:none}
+.hrow h1{font-size:15px;font-weight:600;color:#8b8b93}.hrow h1 small{font-size:22px;font-weight:800;opacity:1;color:#fff;letter-spacing:-.02em}
+.pdfb{border-radius:99px;height:42px;padding:0 16px;color:#1b0d02;box-shadow:0 8px 20px -6px rgba(255,154,77,.55)}
+.week{margin-top:14px}.week .ib{background:rgba(255,255,255,.07);border-radius:50%;width:38px;height:38px}
+.todayb{background:rgba(255,255,255,.07);border:0;height:38px}
+.prog{padding:14px 0 18px}.prog b{font-size:26px;letter-spacing:-.02em}.prog span{color:#b4b4bc;opacity:1;font-weight:600}
+.track{background:rgba(255,255,255,.1)}.track i{background:#ff9a4d}
+main{padding-top:18px}
+.vtog{background:var(--card);border-radius:99px;padding:4px;box-shadow:none;border:1px solid var(--line)}
+.vtog button{border-radius:99px;min-height:38px}
+.vtog [aria-pressed=true]{background:#fff;color:#000}
+.days button{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.days .tdy b{color:#ff9a4d}
+.days [aria-pressed=true]{background:#fff;border-color:#fff;color:#000}
+.days [aria-pressed=true] small,.days [aria-pressed=true] em,.days [aria-pressed=true] b{color:#000}
+.cal{background:var(--card);border-radius:22px;border:1px solid var(--line);box-shadow:none}
+.ghead div{border-color:var(--line);border-left-color:transparent}
+.ghead .tdy b{color:#1b0d02;background:#ff9a4d;border-radius:99px;width:30px;height:30px;line-height:30px;margin:2px auto}
+.ghead em{color:#ff9a4d}
+.col{border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 52px)}
+.hours span{color:#5f5f68}
+.blk{--c:#888;border-radius:8px;background:color-mix(in srgb,var(--c) 22%,#111114);box-shadow:inset 3px 0 0 var(--c)}
+.blk b{color:color-mix(in srgb,var(--c) 45%,#fff)}.blk span{color:#c9c9d1}
+.blk .tag{background:var(--c)}.blk .tag span{color:#fff;opacity:1}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:22px;border:1px solid var(--line);background:rgba(17,17,20,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding-bottom:0}
+nav [aria-current=true]{color:#ff9a4d}
+.fab{border-radius:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));background:linear-gradient(135deg,#ff9a4d,#ff7a2f);color:#1b0d02;box-shadow:0 10px 24px -6px rgba(255,122,47,.7)}
+main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+.rows,.block{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.rtot{background:#1a1a1f;color:#fff}.rtot b{color:#ff9a4d}
+.rday.tdy .d b{color:#ff9a4d}
+.btn.b,.rem .sms,.chips [aria-pressed=true]{background:#ff9a4d;color:#1b0d02;border-color:#ff9a4d}
+.checks [aria-pressed=true]{border-color:#ff9a4d}.checks [aria-pressed=true] i{background:#ff9a4d;border-color:#ff9a4d}
+input:focus,select:focus{outline-color:#ff9a4d}
+.sheet{background:#111114;border:1px solid var(--line)}
+#toast{background:#f2f2f5;color:#000;font-weight:700;border-radius:99px}
 </style>
 </head><body>
 <header>
@@ -199,7 +238,7 @@ body:not(.wk) .blk .short{display:none}
       <button class="ib" id="next" aria-label="Semaine suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
       <button class="todayb" id="tod">Aujourd'hui</button>
     </div>
-    <div class="prog"><b id="tot">0 h</b><div class="track"><i id="fill"></i></div><span>sur 35 h</span></div>
+    <div class="prog"><b id="tot">0 h</b><div class="track"><i id="fill"></i></div><span id="restx">sur 35 h</span></div>
   </div>
   <div class="road"></div>
 </header>
@@ -307,7 +346,7 @@ function render(){
   const end=addD(week,6),today=ymd(new Date());
   $('who').textContent=st.profil.nom||'Moniteur d\'auto-école';
   $('range').textContent=week.getMonth()===end.getMonth()?week.getDate()+' – '+end.getDate()+' '+MOIS[end.getMonth()]+' '+end.getFullYear():week.getDate()+' '+MOIS[week.getMonth()]+' – '+end.getDate()+' '+MOIS[end.getMonth()];
-  const tm=minsOf(ws);$('tot').textContent=dur(tm);$('fill').style.width=Math.min(100,tm/2100*100)+'%';
+  const tm=minsOf(ws);$('tot').textContent=dur(tm);$('restx').textContent=tm>=2100?'35 h atteintes':'encore '+dur(2100-tm);$('fill').style.width=Math.min(100,tm/2100*100)+'%';
   $('days').innerHTML=JOURS.map((j,i)=>{const d=addD(week,i),m=minsOf(byDay[i]);return`<button data-d="${i}" class="${ymd(d)===today?'tdy':''}" aria-pressed="${i===selDay}"><small>${j.slice(0,3).toLowerCase()}</small><b>${d.getDate()}</b><em>${m?dur(m):''}</em></button>`}).join('');
   $('ghead').innerHTML='<div></div>'+JOURS.map((j,i)=>{const d=addD(week,i),m=minsOf(byDay[i]);return`<div class="${ymd(d)===today?'tdy':''}">${j.slice(0,3)}<b>${d.getDate()}</b><em>${m?dur(m):'&nbsp;'}</em></div>`}).join('');
   const hh=(H1-H0)*PX,now=new Date(),nm=now.getHours()*60+now.getMinutes();
@@ -315,7 +354,7 @@ function render(){
   byDay.forEach((arr,i)=>{
     const isToday=ymd(addD(week,i))===today&&nm>H0*60&&nm<H1*60;
     g+=`<div class="col ${i!==selDay?'off':''}" data-col="${i}" style="height:${hh}px">`+arr.map(s=>{const a=mins(s.debut),b=mins(s.fin),h=Math.max(24,(b-a)/60*PX-3);
-      return`<button class="blk" data-s="${esc(s.id)}" style="top:${(a-H0*60)/60*PX+1}px;height:${h}px;background:${esc(colOf(s))}">${s.option?`<em class="tag"><span class="full">${esc(s.option)}</span><span class="short">${s.option==='Passerelle'?'Pass.':'Exam'}</span></em>`:''}<b><span class="full">${esc(nomOf(s))}</span><span class="short">${esc(isAutre(s)?nomOf(s):st.eleves[s.eleveId].prenom)}</span></b><span>${esc(s.debut)} – ${esc(s.fin)}</span></button>`}).join('')+(isToday?`<div class="nowline" style="top:${(nm-H0*60)/60*PX}px"></div>`:'')+'</div>'});
+      return`<button class="blk" data-s="${esc(s.id)}" style="top:${(a-H0*60)/60*PX+1}px;height:${h}px;--c:${esc(colOf(s))}">${s.option?`<em class="tag"><span class="full">${esc(s.option)}</span><span class="short">${s.option==='Passerelle'?'Pass.':'Exam'}</span></em>`:''}<b><span class="full">${esc(nomOf(s))}</span><span class="short">${esc(isAutre(s)?nomOf(s):st.eleves[s.eleveId].prenom)}</span></b><span>${esc(s.debut)} – ${esc(s.fin)}</span></button>`}).join('')+(isToday?`<div class="nowline" style="top:${(nm-H0*60)/60*PX}px"></div>`:'')+'</div>'});
   $('gbody').innerHTML=g;
   document.body.classList.toggle('wk',vmode==='semaine');
   $('vtog').querySelectorAll('[data-vm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vm===vmode));

@@ -66,6 +66,23 @@ main{padding-top:14px;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px
 .blk{position:absolute;left:4px;right:4px;border:0;border-radius:10px;padding:5px 8px;text-align:left;color:#fff;overflow:hidden;font-size:13px;line-height:1.25;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .blk b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk span{opacity:.92;white-space:nowrap}
+.vtog{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,26,43,.06)}
+.vtog button{border:0;background:none;border-radius:10px;padding:9px;font-weight:700;color:var(--mute);min-height:40px}
+.vtog [aria-pressed=true]{background:var(--blue);color:#fff}
+.ghead em{display:block;font-style:normal;font-size:12px;color:var(--blue);font-weight:700}
+.recap{margin-top:16px}
+.recap h3{font-size:18px;margin:0 4px 10px}
+.rday{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--line)}
+.rday:first-child{border-top:0}
+.rday .d b{display:block;font-weight:700}
+.rday .d span{font-size:13px;color:var(--mute)}
+.rday .p{font-size:14px;line-height:1.5}
+.rday .p i{font-style:normal;white-space:nowrap}
+.rday .p .none{color:var(--mute)}
+.rday .h{font-weight:800;font-size:16px;white-space:nowrap;text-align:right}
+.rday.tdy .d b{color:var(--blue)}
+.rtot{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--blue);color:#fff;font-weight:800;font-size:17px}
+.rtot b{font-size:22px}
 .blk .tag{float:right;margin:0 0 2px 6px;font-style:normal;font-size:11px;font-weight:800;background:#fff;color:#14213a;border-radius:6px;padding:1px 6px;letter-spacing:.01em}
 .checks{display:flex;flex-wrap:wrap;gap:10px}
 .checks button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 16px 0 12px;min-height:46px;font-weight:700}
@@ -147,7 +164,24 @@ nav [aria-current=true]{color:var(--blue)}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#14213a;color:#fff;padding:11px 18px;border-radius:12px;font-size:15px;z-index:30;max-width:90vw;text-align:center}
 
-@media(max-width:759px){.ghead{display:none}.gbody{grid-template-columns:46px minmax(0,1fr)}.gbody .off{display:none}}
+@media(max-width:759px){
+body:not(.wk) .ghead{display:none}
+body:not(.wk) .gbody{grid-template-columns:46px minmax(0,1fr)}
+body:not(.wk) .gbody .off{display:none}
+body.wk .days{display:none}
+body.wk .ghead,body.wk .gbody{grid-template-columns:30px repeat(7,minmax(0,1fr))}
+body.wk .ghead div{padding:7px 1px;font-size:11px}
+body.wk .ghead b{font-size:15px}
+body.wk .ghead em{font-size:10px}
+body.wk .hours span{right:3px;font-size:10px}
+body.wk .blk{left:1px;right:1px;padding:3px 3px;border-radius:6px;font-size:10px}
+body.wk .blk b{font-size:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+body.wk .blk>span{display:none}
+body.wk .blk .tag{float:none;display:block;margin:0 0 2px;padding:0 3px;font-size:9px;width:max-content;max-width:100%;overflow:hidden}
+body.wk .blk .full{display:none}
+}
+body:not(.wk) .blk .short{display:none}
+@media(min-width:760px){.blk .short{display:none}}
 @media(min-width:760px){.days{display:none}.sheet{border-radius:22px;margin-bottom:auto;margin-top:8vh}.ov{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}.track i{transition:none}}
 </style>
@@ -171,9 +205,11 @@ nav [aria-current=true]{color:var(--blue)}
 
 <main class="in">
   <section id="vPlan">
+    <div class="vtog" id="vtog"><button data-vm="jour">Jour</button><button data-vm="semaine">Semaine</button></div>
     <div class="days" id="days"></div>
     <div class="cal"><div class="ghead" id="ghead"></div><div class="gbody" id="gbody"></div></div>
     <p class="hint">Touchez une heure libre ou le bouton + pour ajouter un créneau.</p>
+    <div class="recap" id="recap"></div>
   </section>
 
   <section id="vEl" class="sec" hidden>
@@ -254,7 +290,7 @@ function autoColor(){
   return free[Math.floor(Math.random()*free.length)];
 }
 
-let week=monday(new Date()),selDay=(new Date().getDay()+6)%7,view='Plan';
+let vmode=(()=>{try{return localStorage.getItem('pm-vue')||'semaine'}catch(e){return 'semaine'}})(),week=monday(new Date()),selDay=(new Date().getDay()+6)%7,view='Plan';
 const weekSlots=()=>{const a=ymd(week),b=ymd(addD(week,6));return Object.entries(st.slots).filter(([,s])=>s.date>=a&&s.date<=b).map(([id,s])=>({id,...s}))};
 const dayIdx=s=>Math.round((parse(s.date)-week)/864e5);
 const minsOf=a=>a.reduce((t,s)=>t+mins(s.fin)-mins(s.debut),0);
@@ -272,14 +308,19 @@ function render(){
   $('range').textContent=week.getMonth()===end.getMonth()?week.getDate()+' – '+end.getDate()+' '+MOIS[end.getMonth()]+' '+end.getFullYear():week.getDate()+' '+MOIS[week.getMonth()]+' – '+end.getDate()+' '+MOIS[end.getMonth()];
   const tm=minsOf(ws);$('tot').textContent=dur(tm);$('fill').style.width=Math.min(100,tm/2100*100)+'%';
   $('days').innerHTML=JOURS.map((j,i)=>{const d=addD(week,i),m=minsOf(byDay[i]);return`<button data-d="${i}" class="${ymd(d)===today?'tdy':''}" aria-pressed="${i===selDay}"><small>${j.slice(0,3).toLowerCase()}</small><b>${d.getDate()}</b><em>${m?dur(m):''}</em></button>`}).join('');
-  $('ghead').innerHTML='<div></div>'+JOURS.map((j,i)=>{const d=addD(week,i),m=minsOf(byDay[i]);return`<div class="${ymd(d)===today?'tdy':''}">${j.slice(0,3)}<b>${d.getDate()}</b>${m?dur(m):'&nbsp;'}</div>`}).join('');
+  $('ghead').innerHTML='<div></div>'+JOURS.map((j,i)=>{const d=addD(week,i),m=minsOf(byDay[i]);return`<div class="${ymd(d)===today?'tdy':''}">${j.slice(0,3)}<b>${d.getDate()}</b><em>${m?dur(m):'&nbsp;'}</em></div>`}).join('');
   const hh=(H1-H0)*PX,now=new Date(),nm=now.getHours()*60+now.getMinutes();
   let g=`<div class="hours" style="height:${hh}px">${Array.from({length:H1-H0},(_,k)=>k?`<span style="top:${k*PX}px">${H0+k}h</span>`:'').join('')}</div>`;
   byDay.forEach((arr,i)=>{
     const isToday=ymd(addD(week,i))===today&&nm>H0*60&&nm<H1*60;
     g+=`<div class="col ${i!==selDay?'off':''}" data-col="${i}" style="height:${hh}px">`+arr.map(s=>{const a=mins(s.debut),b=mins(s.fin),h=Math.max(24,(b-a)/60*PX-3);
-      return`<button class="blk" data-s="${esc(s.id)}" style="top:${(a-H0*60)/60*PX+1}px;height:${h}px;background:${esc(colOf(s))}">${s.option?`<em class="tag">${esc(s.option)}</em>`:''}<b>${esc(nomOf(s))}</b><span>${esc(s.debut)} – ${esc(s.fin)}</span></button>`}).join('')+(isToday?`<div class="nowline" style="top:${(nm-H0*60)/60*PX}px"></div>`:'')+'</div>'});
+      return`<button class="blk" data-s="${esc(s.id)}" style="top:${(a-H0*60)/60*PX+1}px;height:${h}px;background:${esc(colOf(s))}">${s.option?`<em class="tag"><span class="full">${esc(s.option)}</span><span class="short">${s.option==='Passerelle'?'Pass.':'Exam'}</span></em>`:''}<b><span class="full">${esc(nomOf(s))}</span><span class="short">${esc(isAutre(s)?nomOf(s):st.eleves[s.eleveId].prenom)}</span></b><span>${esc(s.debut)} – ${esc(s.fin)}</span></button>`}).join('')+(isToday?`<div class="nowline" style="top:${(nm-H0*60)/60*PX}px"></div>`:'')+'</div>'});
   $('gbody').innerHTML=g;
+  document.body.classList.toggle('wk',vmode==='semaine');
+  $('vtog').querySelectorAll('[data-vm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vm===vmode));
+  $('recap').hidden=vmode!=='semaine';
+  $('recap').innerHTML='<h3>Récapitulatif de la semaine</h3><div class="rows">'+JOURS.map((j,i)=>{const d=addD(week,i),pl=plages(byDay[i]),m=minsOf(byDay[i]);
+    return`<div class="rday ${ymd(d)===today?'tdy':''}"><div class="d"><b>${j}</b><span>${d.getDate()} ${MOIS[d.getMonth()]}</span></div><div class="p">${pl.length?pl.map(x=>`<i>${hm(x[0])} – ${hm(x[1])}</i>`).join('<br>'):'<span class="none">Repos</span>'}</div><div class="h">${m?dur(m):'—'}</div></div>`}).join('')+`<div class="rtot"><span>Total semaine</span><b>${dur(tm)}</b></div></div>`;
   renderEleves(ws);
   renderRem();
 }
@@ -380,6 +421,7 @@ async function exportPDF(){
 $('prev').onclick=()=>{week=addD(week,-7);render()};
 $('next').onclick=()=>{week=addD(week,7);render()};
 $('tod').onclick=()=>{week=monday(new Date());selDay=(new Date().getDay()+6)%7;render()};
+$('vtog').onclick=e=>{const b=e.target.closest('[data-vm]');if(!b)return;vmode=b.dataset.vm;try{localStorage.setItem('pm-vue',vmode)}catch(err){}render()};
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){selDay=+b.dataset.d;render()}};
 $('gbody').onclick=e=>{const b=e.target.closest('.blk');if(b){slotForm({id:b.dataset.s,...st.slots[b.dataset.s]});return}
   const c=e.target.closest('[data-col]');if(!c)return;const y=e.clientY-c.getBoundingClientRect().top;const t=Math.max(H0*60,Math.min((H1-1)*60,H0*60+Math.floor(y/PX*2)*30));

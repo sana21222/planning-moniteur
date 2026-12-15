@@ -263,6 +263,23 @@ body.mo .days,body.mo .cal,body.mo .hint,body.mo .track{display:none}
 .accs i{width:40px;height:40px;border-radius:50%;background:var(--a);box-shadow:0 0 0 3px var(--card)}
 .accs [aria-pressed=true]{color:var(--ink)}
 .accs [aria-pressed=true] i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--a)}
+
+/* ---------- confort d'utilisation ---------- */
+#toast{display:flex;align-items:center;gap:14px}
+.undo-b{border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;padding:4px 2px;filter:brightness(.75)}
+.pick{display:grid;gap:8px}
+.pick input{margin:0}
+.plist{display:flex;flex-wrap:wrap;gap:8px;max-height:168px;overflow:auto;padding:2px}
+.pch{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:0 14px 0 6px;min-height:42px;font-weight:700;font-size:15px}
+.pch i{width:28px;height:28px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#fff}
+.pch[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.pnew{border:1px dashed var(--mute);background:none;color:var(--ink);border-radius:99px;min-height:42px;padding:0 16px;font-weight:700;font-size:15px}
+.newst{display:grid;gap:8px;background:var(--soft);border-radius:16px;padding:12px}
+.newst b{font-size:14px}
+.btn.l{background:none;color:var(--acc);padding:0;min-height:40px;font-weight:700}
+.welcome h2{font-size:26px!important}
+.welcome ol{margin:4px 0 16px;padding-left:20px;color:var(--mute);line-height:1.6;font-size:15px}
+.welcome ol b{color:var(--ink)}
 </style>
 </head><body>
 <header>
@@ -353,7 +370,7 @@ const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());retu
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const dur=m=>{const h=Math.floor(m/60),r=m%60;return h||!r?h+' h'+(r?' '+pad(r):''):r+' min'};
-const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)};
+const toast=(t,undo)=>{const e=$('toast');e.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.className='undo-b';b.textContent='Annuler';b.onclick=()=>{undo();e.hidden=true};e.append(b)}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,undo?6000:3000)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- données (dans le téléphone) ---------- */
@@ -464,31 +481,57 @@ function setView(v){view=v;['Plan','El','Rem','Set'].forEach(k=>$('v'+k).hidden=
 const close=()=>$('modal').innerHTML='';
 function sheet(html){$('modal').innerHTML=`<div class="ov" id="ov"><form class="sheet" id="sh">${html}</form></div>`;$('ov').onclick=e=>{if(e.target.id==='ov')close()};const x=$('sh').querySelector('[data-x]');if(x)x.onclick=close}
 
+function lastUse(){const m={};Object.values(st.slots).forEach(x=>{if(x.eleveId&&(!m[x.eleveId]||x.date>m[x.eleveId]))m[x.eleveId]=x.date});return m}
 function slotForm(s){
-  const isNew=!s.id;let opt=s.option||'';
-  const opts=Object.entries(st.eleves).sort((a,b)=>(a[1].nom+a[1].prenom).localeCompare(b[1].nom+b[1].prenom)).map(([id,e])=>`<option value="${esc(id)}" ${s.eleveId===id?'selected':''}>${esc(e.prenom)} ${esc(e.nom)}</option>`).join('');
-  sheet(`<h2>${isNew?'Nouveau créneau':'Modifier le créneau'}</h2>
-  <div class="f"><label for="sEl">Élève</label>${opts?`<select id="sEl">${opts}</select>`:`<p style="margin:0;color:var(--mute);font-size:14px">Aucun élève enregistré. Ajoutez-en un depuis l'onglet Élèves.</p>`}</div>
+  const isNew=!s.id;let opt=s.option||'',sel=s.eleveId||'',creating=false;
+  const lu=lastUse();
+  const order=()=>Object.entries(st.eleves).sort((a,b)=>((lu[b[0]]||'')).localeCompare(lu[a[0]]||'')||(a[1].prenom+a[1].nom).localeCompare(b[1].prenom+b[1].nom));
+  sheet(`<h2>${isNew?'Nouvelle leçon':'Modifier la leçon'}</h2>
+  <div class="f pick"><span class="flab">Élève</span>
+    <input id="sQ" type="search" placeholder="Rechercher ou taper un nouveau nom" autocomplete="off">
+    <div class="plist" id="pl"></div>
+    <div class="newst" id="ns" hidden><b>Nouvel élève</b><div class="two"><input id="nP" placeholder="Prénom" autocapitalize="words"><input id="nN" placeholder="Nom" autocapitalize="words"></div><input id="nT" type="tel" placeholder="Téléphone (facultatif, pour les rappels)"></div>
+  </div>
   <div class="f"><label for="sDate">Date</label><input type="date" id="sDate" value="${esc(s.date)}"></div>
   <div class="two"><div class="f"><label for="sA">Début</label><input type="time" id="sA" step="900" value="${esc(s.debut)}"></div><div class="f"><label for="sB">Fin</label><input type="time" id="sB" step="900" value="${esc(s.fin)}"></div></div>
   <div class="f"><span class="flab">Durée</span><div class="chips" id="chD">${[30,60,90,120,180].map(m=>`<button type="button" data-min="${m}">${dur(m)}</button>`).join('')}</div></div>
   <div class="f"><span class="flab">Option <span style="font-weight:400;color:var(--mute)">(facultatif)</span></span><div class="checks">${OPTIONS.map(o=>`<button type="button" data-o="${o}"><i></i>${o}</button>`).join('')}</div></div>
+  ${isNew?'':'<button type="button" class="btn l" id="sRep">Même leçon la semaine prochaine</button>'}
   <div class="err" id="sErr"></div>
   <div class="acts">${isNew?'<button type="button" class="btn g" data-x>Annuler</button>':'<button type="button" class="btn r" id="sDel">Supprimer</button>'}<button class="btn b">Enregistrer</button></div>`);
+  const drawList=()=>{const q=$('sQ').value.trim().toLowerCase();let arr=order();
+    if(q)arr=arr.filter(([,e])=>(e.prenom+' '+e.nom).toLowerCase().includes(q)||(e.nom+' '+e.prenom).toLowerCase().includes(q));
+    else if(arr.length>8&&!creating)arr=arr.slice(0,8).concat(sel&&!arr.slice(0,8).some(x=>x[0]===sel)?arr.filter(x=>x[0]===sel):[]);
+    $('pl').innerHTML=arr.map(([id,e])=>`<button type="button" class="pch" data-p="${esc(id)}" style="--c:${esc(e.couleur)}" aria-pressed="${id===sel&&!creating}"><i>${esc(initials(e))}</i>${esc(e.prenom)} ${esc(e.nom)}</button>`).join('')
+      +`<button type="button" class="pnew" id="pn">+ ${q&&!arr.length?'Ajouter « '+esc($('sQ').value.trim())+' »':'Nouvel élève'}</button>`;
+    $('ns').hidden=!creating};
+  $('pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('sErr').textContent='';
+    if(b.id==='pn'){creating=true;sel='';const q=$('sQ').value.trim().split(/\s+/).filter(Boolean);const cap=w=>w?w[0].toUpperCase()+w.slice(1):'';$('nP').value=cap(q[0]);$('nN').value=q.slice(1).map(cap).join(' ');drawList();($('nP').value?$('nN'):$('nP')).focus();return}
+    creating=false;sel=b.dataset.p;drawList()};
+  $('sQ').oninput=()=>{creating=false;drawList()};
+  drawList();
   const sync=()=>{$('sh').querySelectorAll('[data-o]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===opt));
     const d=mins($('sB').value||'00:00')-mins($('sA').value||'00:00');$('chD').querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.min===d))};
   $('sh').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{opt=opt===b.dataset.o?'':b.dataset.o;sync()});
   $('chD').querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{const a=$('sA').value;if(a){$('sB').value=hm(Math.min(1439,mins(a)+ +b.dataset.min));sync()}});
-  $('sA').oninput=$('sB').oninput=sync;sync();
-  if(!isNew)$('sDel').onclick=()=>{if($('sDel').dataset.ok){delete st.slots[s.id];persist();close();render();toast('Créneau supprimé')}else{$('sDel').dataset.ok=1;$('sDel').textContent='Confirmer ?'}};
-  $('sh').onsubmit=e=>{e.preventDefault();
-    const d={eleveId:$('sEl')?.value||'',option:opt,date:$('sDate').value,debut:$('sA').value,fin:$('sB').value};
-    if(!d.eleveId)return $('sErr').textContent='Ajoutez d\'abord un élève dans l\'onglet Élèves.';
+  $('sA').oninput=()=>{const old=mins(s.fin||'00:00')-mins(s.debut||'00:00');sync()};$('sB').oninput=sync;sync();
+  if(!isNew){
+    $('sDel').onclick=()=>{const keep={...st.slots[s.id]};delete st.slots[s.id];persist();close();render();toast('Leçon supprimée',()=>{st.slots[s.id]=keep;persist();render()})};
+    $('sRep').onclick=()=>{const src=st.slots[s.id];const nd=ymd(addD(parse(src.date),7));const clash=Object.values(st.slots).some(x=>x.date===nd&&mins(x.debut)<mins(src.fin)&&mins(src.debut)<mins(x.fin));
+      if(clash)return $('sErr').textContent='Ce créneau est déjà pris la semaine prochaine.';
+      const id=uid();st.slots[id]={eleveId:src.eleveId,option:'',date:nd,debut:src.debut,fin:src.fin};persist();close();render();toast('Ajoutée le '+parse(nd).getDate()+' '+MOIS[parse(nd).getMonth()],()=>{delete st.slots[id];persist();render()})};
+  }
+  $('sh').onsubmit=e=>{e.preventDefault();$('sErr').textContent='';
+    let eleveId=sel;
+    if(creating){const P=$('nP').value.trim(),N=$('nN').value.trim();if(!P)return $('sErr').textContent='Indiquez au moins le prénom du nouvel élève.';
+      eleveId=uid();st.eleves[eleveId]={prenom:P[0].toUpperCase()+P.slice(1),nom:N?N[0].toUpperCase()+N.slice(1):'',tel:$('nT').value.trim(),couleur:autoColor()}}
+    const d={eleveId,option:opt,date:$('sDate').value,debut:$('sA').value,fin:$('sB').value};
+    if(!d.eleveId)return $('sErr').textContent='Choisissez un élève, ou touchez « Nouvel élève ».';
     if(!d.date||!d.debut||!d.fin)return $('sErr').textContent='Indiquez la date, le début et la fin.';
     if(mins(d.fin)<=mins(d.debut))return $('sErr').textContent='La fin doit être après le début.';
     const clash=Object.entries(st.slots).map(([id,x])=>({id,...x})).find(x=>x.id!==s.id&&x.date===d.date&&mins(x.debut)<mins(d.fin)&&mins(d.debut)<mins(x.fin));
-    if(clash&&!$('sh').dataset.force){$('sh').dataset.force=1;return $('sErr').textContent=`Chevauche ${nomOf(clash)} (${clash.debut} – ${clash.fin}). Touchez Enregistrer pour confirmer.`}
-    if(s.id&&s.rappel&&s.date===d.date&&s.debut===d.debut)d.rappel=true;st.slots[s.id||uid()]=d;persist();close();const nd=parse(d.date);week=monday(nd);selDay=(nd.getDay()+6)%7;render();toast('Créneau enregistré')};
+    if(clash&&!$('sh').dataset.force){if(creating){delete st.eleves[eleveId]}$('sh').dataset.force=1;return $('sErr').textContent=`Chevauche ${nomOf(clash)} (${clash.debut} – ${clash.fin}). Touchez Enregistrer pour confirmer.`}
+    if(s.id&&s.rappel&&s.date===d.date&&s.debut===d.debut)d.rappel=true;st.slots[s.id||uid()]=d;persist();close();const nd=parse(d.date);week=monday(nd);selDay=(nd.getDay()+6)%7;render();toast(creating?'Élève ajouté et leçon enregistrée':'Leçon enregistrée')};
 }
 function eleveForm(id){
   const e=st.eleves[id]||{nom:'',prenom:'',tel:''};
@@ -498,9 +541,9 @@ function eleveForm(id){
   <div class="f"><label for="eT">Téléphone (facultatif)</label><input id="eT" type="tel" value="${esc(e.tel||'')}"></div>
   <div class="err" id="eErr"></div>
   <div class="acts">${id?'<button type="button" class="btn r" id="eDel">Supprimer</button>':'<button type="button" class="btn g" data-x>Annuler</button>'}<button class="btn b">Enregistrer</button></div>`);
-  if(id)$('eDel').onclick=()=>{if($('eDel').dataset.ok){delete st.eleves[id];persist();close();render();toast('Élève supprimé')}else{$('eDel').dataset.ok=1;$('eDel').textContent='Confirmer ?'}};
+  if(id)$('eDel').onclick=()=>{const keep={...st.eleves[id]};delete st.eleves[id];persist();close();render();toast('Élève supprimé',()=>{st.eleves[id]=keep;persist();render()})};
   $('sh').onsubmit=ev=>{ev.preventDefault();const d={prenom:$('eP').value.trim(),nom:$('eN').value.trim(),tel:$('eT').value.trim(),couleur:e.couleur||autoColor()};
-    if(!d.prenom||!d.nom)return $('eErr').textContent='Le prénom et le nom sont nécessaires.';
+    if(!d.prenom)return $('eErr').textContent='Le prénom est nécessaire.';
     st.eleves[id||uid()]=d;persist();close();render();toast(id?'Fiche enregistrée':'Élève ajouté')};
 }
 
@@ -637,7 +680,7 @@ $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){selDay=+b.datas
 $('gbody').onclick=e=>{const b=e.target.closest('.blk');if(b){slotForm({id:b.dataset.s,...st.slots[b.dataset.s]});return}
   const c=e.target.closest('[data-col]');if(!c)return;const y=e.clientY-c.getBoundingClientRect().top;const t=Math.max(H0*60,Math.min((H1-1)*60,H0*60+Math.floor(y/PX*2)*30));
   slotForm({date:ymd(addD(week,+c.dataset.col)),debut:hm(t),fin:hm(t+60)})};
-$('fab').onclick=()=>{if(view==='El')return eleveForm(null);const d=addD(week,selDay),n=new Date();let t=ymd(d)===ymd(n)?Math.min((H1-1)*60,Math.max(H0*60,(n.getHours()+1)*60)):8*60;slotForm({date:ymd(d),debut:hm(t),fin:hm(t+60)})};
+$('fab').onclick=()=>{if(view==='El')return eleveForm(null);const d=addD(week,selDay),n=new Date();let t=ymd(d)===ymd(n)&&n.getHours()+1>=H0&&n.getHours()+1<=18?(n.getHours()+1)*60:8*60;slotForm({date:ymd(d),debut:hm(t),fin:hm(t+60)})};
 $('rems').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tel)return eleveForm(b.dataset.tel);
   if(b.dataset.undo){delete st.slots[b.dataset.undo].rappel;persist();renderRem();return}
@@ -657,6 +700,12 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 setInterval(render,60000);
 render();
+if(!st.profil.nom&&!Object.keys(st.eleves).length&&!Object.keys(st.slots).length){
+  sheet(`<div class="welcome"><h2>Bienvenue</h2><ol><li>Touchez <b>+</b> pour ajouter une leçon. Un nouvel élève se crée directement dedans.</li><li>Le total de la semaine s'affiche en haut, tout seul.</li><li>Le bouton <b>PDF</b> crée le relevé à envoyer au service RH.</li></ol>
+  <div class="f"><label for="wN">Votre prénom et nom (pour le relevé)</label><input id="wN" autocomplete="name" placeholder="Ex. Mustapha …"></div>
+  <div class="acts"><button class="btn b">C'est parti</button></div></div>`);
+  $('sh').onsubmit=e=>{e.preventDefault();const n=$('wN').value.trim();if(n){st.profil.nom=n;persist()}close();render()};
+}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
 }

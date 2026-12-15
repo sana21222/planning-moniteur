@@ -507,21 +507,48 @@ async function exportMonthPDF(){
     doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);doc.text(lab.toUpperCase(),cx+5,43.5);
     doc.setFont('helvetica','bold');doc.setFontSize(k===0?20:16);doc.setTextColor(...(k===0?OR:INK));doc.text(val,cx+5,52.5);
     if(sub){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);doc.text(sub,cx+5,58)}cx+=w+4});
-  const lines=d=>{if(d.section==='body'){doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height)}if(d.section==='head'){doc.setDrawColor(...INK);doc.setLineWidth(.4);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height)}};
-  const base={theme:'plain',margin:{left:L,right:210-R,top:16,bottom:18},styles:{fontSize:9.5,cellPadding:{top:2.4,bottom:2.4,left:2,right:2},textColor:INK,valign:'top'},headStyles:{fontSize:7.5,textColor:GREY,fontStyle:'bold'},didDrawCell:lines};
-  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Heures par semaine',L,73);
-  doc.autoTable({...base,startY:77,head:[['SEMAINE','HEURES DANS LE MOIS','TOTAL DE LA SEMAINE','AU-DELÀ DE 35 H']],
-    body:md.weeks.map(w=>['Du '+fr(w.w).slice(0,5)+' au '+fr(w.we).slice(0,5)+(w.partial?'  (à cheval)':''),dur(w.inMonth),dur(w.total),w.total>2100?'+'+dur(w.total-2100):'—']),
-    foot:[[{content:'Total du mois',colSpan:1},dur(md.total),'',ot?'+'+dur(ot):'—']],footStyles:{fillColor:INK,textColor:255,fontStyle:'bold',fontSize:10.5,cellPadding:{top:3.4,bottom:3.4,left:3,right:3}},
-    columnStyles:{1:{halign:'right',fontStyle:'bold'},2:{halign:'right'},3:{halign:'right',textColor:OR,fontStyle:'bold'}},
-    didParseCell:d=>{if(d.column.index>0)d.cell.styles.halign='right';if(d.section==='foot'&&d.column.index===1)d.cell.styles.textColor=OR}});
-  let y=doc.lastAutoTable.finalY+12;if(y>250){doc.addPage();y=24}
+  const mix=k=>[255,255,255].map((c,i)=>Math.round(c*(1-k)+OR[i]*k));
+  // calendrier du mois
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Calendrier',L,73);
+  const CW=W*0.56,cg=1.4,cell=(CW-6*cg)/7,ch=10.5,max=Math.max(480,...md.days.map(x=>x.m));
+  doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...GREY);
+  ['L','M','M','J','V','S','D'].forEach((t,i)=>doc.text(t,L+i*(cell+cg)+cell/2,80,{align:'center'}));
+  const lead=(m.getDay()+6)%7;let cy=83;
+  md.days.forEach((x,idx)=>{const pos=idx+lead,c=pos%7,r=Math.floor(pos/7),xx=L+c*(cell+cg),yy=cy+r*(ch+cg);
+    if(x.m){const k=.25+.75*x.m/max;doc.setFillColor(...mix(k))}else doc.setFillColor(...SOFT);
+    doc.roundedRect(xx,yy,cell,ch,1.8,1.8,'F');
+    const dark=x.m&&x.m/max>.55;
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...(dark?[255,255,255]:GREY));doc.text(String(x.d.getDate()),xx+1.6,yy+3.2);
+    if(x.m){doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...(dark?[255,255,255]:INK));doc.text(dur(x.m),xx+cell/2,yy+7.6,{align:'center'})}});
+  const rows=Math.ceil((md.days.length+lead)/7),calEnd=cy+rows*(ch+cg);
+  // semaines
+  const WX=L+W*0.61,WW=R-WX;
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Par semaine',WX,73);
+  let wy=78;
+  md.weeks.forEach(w=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...INK);doc.text('Du '+fr(w.w).slice(0,5)+' au '+fr(w.we).slice(0,5),WX,wy+4);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(...GREY);doc.text(w.partial?'à cheval · '+dur(w.total)+' sur la semaine':'semaine complète',WX,wy+8);
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...INK);doc.text(dur(w.inMonth),R,wy+4.5,{align:'right'});
+    if(w.total>2100){doc.setFontSize(7.2);doc.setTextColor(...OR);doc.text('+'+dur(w.total-2100)+' au-delà de 35 h',R,wy+8.4,{align:'right'})}
+    wy+=10.5;doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(WX,wy-1,R,wy-1)});
+  doc.setFillColor(...INK);doc.roundedRect(WX,wy+1,WW,11,2,2,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(255,255,255);doc.text('Total du mois',WX+3,wy+8);
+  doc.setFontSize(12);doc.setTextColor(...OR);doc.text(dur(md.total),R-3,wy+8.2,{align:'right'});
+  // jours, sur deux colonnes
+  let y=Math.max(calEnd,wy+12)+12;
   doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Heures par jour',L,y);
-  const wd=md.days.filter(x=>x.m);
-  doc.autoTable({...base,startY:y+4,head:[['JOUR','PLAGES TRAVAILLÉES','LEÇONS','HEURES']],
-    body:wd.length?wd.map(x=>[JOURS[(x.d.getDay()+6)%7]+' '+fr(x.d).slice(0,5),plages(x.arr).map(p=>hm(p[0])+' – '+hm(p[1])).join('\n'),x.arr.length+(x.arr.some(a=>a.option)?'  ('+x.arr.filter(a=>a.option).map(a=>a.option.toLowerCase()).join(', ')+')':''),dur(x.m)]):[['','Aucune heure ce mois-ci','','']],
-    columnStyles:{0:{cellWidth:34,fontStyle:'bold'},1:{cellWidth:44},3:{cellWidth:20,halign:'right',fontStyle:'bold'}},
-    didParseCell:d=>{if(d.section==='head'&&d.column.index===3)d.cell.styles.halign='right'}});
+  const wd=md.days.filter(x=>x.m),half=Math.ceil(wd.length/2),colW=(W-8)/2,RH=6.4;
+  y+=3;
+  [0,1].forEach(c=>{const x0=L+c*(colW+8);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...GREY);
+    doc.text('JOUR',x0,y+4);doc.text('PLAGES',x0+22,y+4);doc.text('HEURES',x0+colW,y+4,{align:'right'});
+    doc.setDrawColor(...INK);doc.setLineWidth(.35);doc.line(x0,y+6,x0+colW,y+6);
+    wd.slice(c*half,(c+1)*half).forEach((x,i)=>{const yy=y+6+(i+1)*RH;
+      doc.setFont('helvetica','bold');doc.setFontSize(8.3);doc.setTextColor(...INK);doc.text(JOURS[(x.d.getDay()+6)%7].slice(0,3)+' '+fr(x.d).slice(0,5),x0,yy-1.9);
+      doc.setFont('helvetica','normal');doc.setTextColor(60,60,68);doc.text(plages(x.arr).map(p=>hm(p[0])+'–'+hm(p[1])).join('  ·  '),x0+22,yy-1.9);
+      if(x.arr.some(a=>a.option)){doc.setFillColor(...OR);doc.circle(x0+colW-13,yy-2.9,.9,'F')}
+      doc.setFont('helvetica','bold');doc.setTextColor(...INK);doc.text(dur(x.m),x0+colW,yy-1.9,{align:'right'});
+      doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(x0,yy,x0+colW,yy)})});
+  if(!wd.length){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GREY);doc.text('Aucune heure ce mois-ci.',L,y+14)}
+  if(md.ms.some(a=>a.option)){const ly=y+6+(half+1)*RH+3;doc.setFillColor(...OR);doc.circle(L+1,ly-1,.9,'F');doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(...GREY);doc.text('Journée avec un examen ou une passerelle',L+3.5,ly)}
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(L,284,R,284);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...GREY);
     doc.text('Relevé mensuel · '+(st.profil.nom||'Moniteur')+' · '+mname,L,289);doc.text('Édité le '+fr(new Date())+'  ·  page '+i+'/'+n,R,289,{align:'right'})}
   await share(doc.output('blob'),'Releve-heures-'+m.getFullYear()+'-'+pad(m.getMonth()+1)+'.pdf','Relevé d\'heures mensuel');
